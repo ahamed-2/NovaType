@@ -5,6 +5,7 @@ import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.dictionary.DictionaryInfoUtils
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.SubtypeLocaleUtils
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.locale
@@ -31,14 +32,15 @@ class IosDefaultsTest {
         SubtypeSettings.reloadEnabledSubtypes(latinIME)
     }
 
-    @Test fun enabledSubtypesAreRuEnKk() {
+    @Test fun enabledSubtypesAreEnglishAndBangla() {
         val subtypes = SubtypeSettings.getEnabledSubtypes()
-        assertEquals(listOf("ru", "en-US", "kk"), subtypes.map { it.locale().toLanguageTag() })
-        assertEquals(listOf("russian", "qwerty", "russian"), subtypes.map { it.mainLayoutNameOrQwerty() })
+        assertEquals(listOf("en-US", "bn-BD", "bn-BD"), subtypes.map { it.locale().toLanguageTag() })
+        assertEquals(listOf("qwerty", "bengali_unijoy", "qwerty"), subtypes.map { it.mainLayoutNameOrQwerty() })
+        assertEquals("bn_avro", SubtypeLocaleUtils.getCombiningRulesExtraValue(subtypes[2]))
     }
 
-    @Test fun selectedIsRussian() {
-        assertEquals("ru", SubtypeSettings.getSelectedSubtype(latinIME.prefs()).locale().toLanguageTag())
+    @Test fun selectedIsEnglish() {
+        assertEquals("en-US", SubtypeSettings.getSelectedSubtype(latinIME.prefs()).locale().toLanguageTag())
     }
 
     @Test fun toolbarModeIsSuggestionStrip() {
@@ -55,7 +57,7 @@ class IosDefaultsTest {
         assertEquals(true, Settings.getValues().mKeyPreviewPopupOn)
     }
 
-    @Test fun kkDictionaryIsBundled() {
-        assertTrue("main_kk.dict" in DictionaryInfoUtils.getAssetsDictionaryList(latinIME).orEmpty())
+    @Test fun banglaDictionaryIsBundled() {
+        assertTrue("main_bn.dict" in DictionaryInfoUtils.getAssetsDictionaryList(latinIME).orEmpty())
     }
 }

@@ -14,6 +14,7 @@ import helium314.keyboard.compat.locale
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.common.Constants.Separators
+import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.common.LocaleUtils
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.Defaults
@@ -89,6 +90,8 @@ object SubtypeSettings {
                 !it.isAdditionalSubtype(context.prefs())
                     && it.locale == subtype.locale()
                     && it.mainLayoutName() == subtype.mainLayoutNameOrQwerty()
+                    && it.getExtraValueOf(ExtraValue.COMBINING_RULES) ==
+                        SubtypeLocaleUtils.getCombiningRulesExtraValue(subtype)
             }
             // the match is done on locale and main layout name, like in loadEnabledSubtypes
             if (match == null || !removeEnabledSubtype(prefs, match)) {
@@ -257,6 +260,14 @@ object SubtypeSettings {
         additionalSubtypes.addAll(subtypes)
     }
 
+    // Khipro and Avro use the same locale and main layout, so the combining rules are required
+    // to load the correct resource subtype back from preferences.
+    private fun InputMethodSubtype.matchesSettingsSubtype(settingsSubtype: SettingsSubtype): Boolean =
+        locale() == settingsSubtype.locale &&
+            mainLayoutNameOrQwerty() == (settingsSubtype.mainLayoutName() ?: SubtypeLocaleUtils.QWERTY) &&
+            SubtypeLocaleUtils.getCombiningRulesExtraValue(this) ==
+            settingsSubtype.getExtraValueOf(ExtraValue.COMBINING_RULES)
+
     // requires loadResourceSubtypes to be called before
     private fun loadEnabledSubtypes(context: Context) {
         enabledSubtypes.clear() // init may run more than once; non-empty defaults would be added again
@@ -278,7 +289,9 @@ object SubtypeSettings {
                 continue
             }
 
-            val subtype = subtypesForLocale.firstOrNull { it.mainLayoutNameOrQwerty() == (settingsSubtype.mainLayoutName() ?: SubtypeLocaleUtils.QWERTY) }
+            val subtype = subtypesForLocale.firstOrNull {
+                it.matchesSettingsSubtype(settingsSubtype)
+            }
             if (subtype == null) {
                 val message = "subtype $settingsSubtype could not be loaded"
                 Log.w(TAG, message)

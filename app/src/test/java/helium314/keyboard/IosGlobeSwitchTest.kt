@@ -10,10 +10,11 @@ import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.RichInputMethodManager
-import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.SubtypeLocaleUtils
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.locale
+import helium314.keyboard.latin.utils.mainLayoutNameOrQwerty
 import helium314.keyboard.latin.utils.prefs
 import org.junit.After
 import org.junit.runner.RunWith
@@ -29,7 +30,7 @@ import kotlin.test.assertTrue
 @Config(shadows = [ShadowInputMethodService::class, ShadowLooper::class])
 class IosGlobeSwitchTest {
     private val latinIME = run {
-        // shipped defaults: ru, en-US, kk with ru selected (prefs survive between tests here)
+        // shipped defaults: en-US, bn-BD (Unijoy), bn-BD (Avro), with English selected
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.prefs().edit { remove(Settings.PREF_ENABLED_SUBTYPES); remove(Settings.PREF_SELECTED_SUBTYPE) }
         SubtypeSettings.reloadEnabledSubtypes(context)
@@ -50,7 +51,13 @@ class IosGlobeSwitchTest {
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
     }
 
-    private fun currentLanguage() = RichInputMethodManager.getInstance().currentSubtype.locale.toLanguageTag()
+    // Language tags alone are ambiguous because Unijoy and Avro are both bn-BD.
+    private fun currentLanguage(): String {
+        val subtype = RichInputMethodManager.getInstance().currentSubtype
+        val layout = subtype.rawSubtype.mainLayoutNameOrQwerty()
+        val rules = SubtypeLocaleUtils.getCombiningRulesExtraValue(subtype.rawSubtype)
+        return subtype.locale.toLanguageTag() + "/" + layout + if (rules == null) "" else "/$rules"
+    }
 
     private fun globe() {
         ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS) // a pause, so a single tap
@@ -65,38 +72,55 @@ class IosGlobeSwitchTest {
             globe()
             seen.add(currentLanguage())
         }
-        assertEquals(listOf("ru", "en-US", "ru", "en-US"), seen)
+        assertEquals(
+            listOf(
+                "en-US/qwerty",
+                "bn-BD/bengali_unijoy",
+                "en-US/qwerty",
+                "bn-BD/bengali_unijoy",
+            ),
+            seen,
+        )
     }
 
     // quick taps cycling is covered by GlobeCycleTest: Robolectric's clock jumps ~1 s per keyboard switch here
 
     @Test fun globeFromShiftedSymbolsGoesToNextLanguageAlphabet() {
-        assertEquals("ru", currentLanguage())
+        assertEquals("en-US/qwerty", currentLanguage())
         press(KeyCode.SYMBOL_ALPHA)
         press(KeyCode.SHIFT)
         assertEquals(KeyboardElement.SYMBOLS_SHIFTED, keyboardSwitcher.keyboard?.mId?.element)
         press(KeyCode.LANGUAGE_SWITCH)
-        assertEquals("en-US", currentLanguage())
+        assertEquals("bn-BD/bengali_unijoy", currentLanguage())
         assertEquals(KeyboardElement.ALPHABET, keyboardSwitcher.keyboard?.mId?.element)
     }
 
     // languages not used yet follow the user's order
     @Test fun globeFollowsUserOrderForUnusedLanguages() {
-        SubtypeSettings.moveEnabledSubtype(latinIME, 2, 0) // kk, ru, en-US
-        assertEquals("ru", currentLanguage())
+        SubtypeSettings.moveEnabledSubtype(latinIME, 2, 0) // Avro, en-US, Unijoy
+        assertEquals("en-US/qwerty", currentLanguage())
         globe()
-        assertEquals("kk", currentLanguage())
+        assertEquals("bn-BD/qwerty/bn_avro", currentLanguage())
     }
 
     @Test fun disablingTheCurrentLanguageOnUntouchedDefaultsSwitchesAway() {
-        assertEquals("ru", currentLanguage())
-        val ru = SubtypeSettings.getEnabledSubtypes()[0]
-        assertTrue(SubtypeSettings.removeEnabledSubtype(latinIME, ru))
+        assertEquals("en-US/qwerty", currentLanguage())
+        val english = SubtypeSettings.getEnabledSubtypes()[0]
+        assertTrue(SubtypeSettings.removeEnabledSubtype(latinIME, english))
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
-        assertEquals(listOf("en-US", "kk"), SubtypeSettings.getEnabledSubtypes().map { it.locale().toLanguageTag() })
-        assertEquals("en-US", currentLanguage())
+        assertEquals(
+            listOf("bn-BD/bengali_unijoy", "bn-BD/qwerty/bn_avro"),
+            SubtypeSettings.getEnabledSubtypes().map {
+                it.locale().toLanguageTag() + "/" + it.mainLayoutNameOrQwerty() +
+                    SubtypeLocaleUtils.getCombiningRulesExtraValue(it).let { rules -> if (rules == null) "" else "/$rules" }
+            },
+        )
+        assertEquals("bn-BD/bengali_unijoy", currentLanguage())
         // switched for real, not just the fallback to the first enabled language
-        assertEquals("en-US", latinIME.prefs().getString(Settings.PREF_SELECTED_SUBTYPE, "")!!.substringBefore(Separators.SET))
+        assertTrue(
+            latinIME.prefs().getString(Settings.PREF_SELECTED_SUBTYPE, "")!!.contains("bengali_unijoy"),
+            latinIME.prefs().getString(Settings.PREF_SELECTED_SUBTYPE, ""),
+        )
     }
 
     @After fun restoreDefaults() {

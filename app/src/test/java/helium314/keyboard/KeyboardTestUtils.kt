@@ -49,12 +49,13 @@ fun buildTestKeyboard(
 }
 
 /** Upstream HeliBoard tests assume the stock defaults (system locale = en-US, no preset languages).
- *  Glasskey presets ru/en/kk, so those tests reset the language prefs before the service starts. */
+ *  NovaType presets en-US and two Bangla keyboards, so those tests reset the language prefs before
+ *  the service starts. */
 fun useStockSubtypeDefaults() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     context.prefs().edit {
         putString(Settings.PREF_ENABLED_SUBTYPES, "")
         putString(Settings.PREF_SELECTED_SUBTYPE, "")
     }
-    SubtypeSettings.reloadEnabledSubtypes(context) // App.onCreate already loaded the Glasskey presets
+    SubtypeSettings.reloadEnabledSubtypes(context) // App.onCreate already loaded the NovaType presets
 }

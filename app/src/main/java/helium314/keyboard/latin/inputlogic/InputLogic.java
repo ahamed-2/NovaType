@@ -667,7 +667,8 @@ public final class InputLogic {
             final int codePoint = event.getCodePoint();
             final SettingsValues settingsValues = inputTransaction.getSettingsValues();
             if (SpaceState.PHANTOM == inputTransaction.getSpaceState()
-                    && "bn_khipro".equals(mWordComposer.getCombiningSpec())
+                    && ("bn_khipro".equals(mWordComposer.getCombiningSpec())
+                        || "bn_avro".equals(mWordComposer.getCombiningSpec()))
                     && !settingsValues.isWordConnector(codePoint)
                     && !settingsValues.isUsuallyFollowedBySpace(codePoint)) {
                 insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues);

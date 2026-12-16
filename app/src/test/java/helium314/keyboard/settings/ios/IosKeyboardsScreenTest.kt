@@ -16,14 +16,17 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToNode
 import android.content.Context
+import android.view.inputmethod.InputMethodSubtype
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.runInLocale
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.SubtypeLocaleUtils
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.mainLayoutName
+import helium314.keyboard.latin.utils.mainLayoutNameOrQwerty
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.ios.screens.IosDeleteTag
 import helium314.keyboard.settings.ios.screens.IosDragHandleTag
@@ -49,9 +52,15 @@ class IosKeyboardsScreenTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val prefs get() = context.prefs()
 
-    private fun tags() = SubtypeSettings.getEnabledSubtypes().map { it.locale().toLanguageTag() }
+    private fun key(subtype: InputMethodSubtype): String {
+        val rules = SubtypeLocaleUtils.getCombiningRulesExtraValue(subtype)
+        return subtype.locale().toLanguageTag() + "/" + subtype.mainLayoutNameOrQwerty() +
+            if (rules == null) "" else "/$rules"
+    }
 
-    // prefs survive between tests; start and end at the shipped defaults (ru, en-US, kk)
+    private fun keys() = SubtypeSettings.getEnabledSubtypes().map { key(it) }
+
+    // prefs survive between tests; start and end at the shipped defaults (en-US, bn-BD Unijoy, bn-BD Avro)
     @Before @After fun reset() {
         prefs.edit {
             remove(Settings.PREF_ENABLED_SUBTYPES); remove(Settings.PREF_SELECTED_SUBTYPE)
@@ -68,9 +77,8 @@ class IosKeyboardsScreenTest {
 
     @Test fun rowsShowLayoutName() {
         showKeyboards()
-        compose.onNodeWithText("Русский").assertExists()
-        assertEquals(2, compose.onAllNodesWithText("ЙЦУКЕН").fetchSemanticsNodes().size) // ru and kk
-        compose.onNodeWithText("QWERTY").assertExists()
+        compose.onNodeWithText("Английский", substring = true).assertExists()
+        assertEquals(2, compose.onAllNodesWithText("QWERTY").fetchSemanticsNodes().size) // English and Avro
         compose.onNodeWithText("Нажатие на глобус возвращает прошлый язык", substring = true).assertExists()
     }
 
@@ -84,7 +92,7 @@ class IosKeyboardsScreenTest {
         prefs.edit { putString(Settings.PREF_ENABLED_SUBTYPES, "") }
         SubtypeSettings.reloadEnabledSubtypes(context)
         SubtypeSettings.addEnabledSubtype(prefs, SubtypeSettings.getResourceSubtypesForLocale(Locale("ru")).first())
-        assertEquals(listOf("ru"), tags())
+        assertEquals(listOf("ru/qwerty"), keys())
         showKeyboards()
         compose.onNodeWithText("Изменить").performClick()
         compose.onAllNodesWithTag(IosDeleteTag).assertCountEquals(0)
@@ -94,23 +102,23 @@ class IosKeyboardsScreenTest {
         showKeyboards()
         compose.onNodeWithText("Изменить").performClick()
         compose.onAllNodesWithTag(IosDeleteTag).assertCountEquals(3)
-        compose.onAllNodesWithTag(IosDeleteTag)[2].performClick() // kk
+        compose.onAllNodesWithTag(IosDeleteTag)[2].performClick() // Avro
         compose.onNodeWithText("Удалить").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("ru", "en-US"), tags())
+        assertEquals(listOf("en-US/qwerty", "bn-BD/bengali_unijoy"), keys())
         compose.onAllNodesWithTag(IosDeleteTag).assertCountEquals(2)
     }
 
     @Test fun dragHandleReorders() {
         showKeyboards()
         compose.onNodeWithText("Изменить").performClick()
-        compose.onAllNodesWithTag(IosDragHandleTag)[2].performTouchInput { // kk to the top
+        compose.onAllNodesWithTag(IosDragHandleTag)[2].performTouchInput { // Avro to the top
             down(center)
             repeat(20) { moveBy(Offset(0f, -15f)) }
             up()
         }
         compose.waitForIdle()
-        assertEquals(listOf("kk", "ru", "en-US"), tags())
+        assertEquals(listOf("bn-BD/qwerty/bn_avro", "en-US/qwerty", "bn-BD/bengali_unijoy"), keys())
     }
 
     @Test fun dictionariesRowNavigates() {
@@ -127,13 +135,12 @@ class IosKeyboardsScreenTest {
         compose.onNodeWithText("Клавиатуры").performClick()
         compose.onNodeWithText("Добавить клавиатуру…").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Казахский").assertDoesNotExist() // already enabled
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Немецкий"))
         compose.onNodeWithText("Немецкий").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("QWERTZ").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("ru", "en-US", "kk", "de"), tags())
+        assertEquals(listOf("en-US/qwerty", "bn-BD/bengali_unijoy", "bn-BD/qwerty/bn_avro", "de/qwertz"), keys())
         compose.onNodeWithText("Deutsch").assertExists() // back on the keyboards list, named in its own language
         compose.onNodeWithText("Добавить клавиатуру…").assertExists()
     }
@@ -141,14 +148,14 @@ class IosKeyboardsScreenTest {
     @Test fun languageRowChangesLayoutInPlace() {
         showApp()
         compose.onNodeWithText("Клавиатуры").performClick()
-        compose.onNodeWithText("Русский").performClick()
+        compose.onNodeWithText("Английский", substring = true).performClick()
         compose.waitForIdle()
         // by position: layout names come from HeliBoard's static resources, whose locale may differ between test classes
         val layoutRows = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
-        layoutRows[0].assertIsSelected() // russian
-        layoutRows[1].performClick() // russian_extended
+        layoutRows[0].assertIsSelected() // qwerty
+        layoutRows[1].performClick()
         compose.waitForIdle()
-        assertEquals(listOf("ru", "en-US", "kk"), tags())
-        assertEquals("russian_extended", SubtypeSettings.getEnabledSubtypes()[0].mainLayoutName())
+        assertEquals(listOf("en-US/qwertz", "bn-BD/bengali_unijoy", "bn-BD/qwerty/bn_avro"), keys())
+        assertEquals("qwertz", SubtypeSettings.getEnabledSubtypes()[0].mainLayoutName())
     }
 }
