@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#021b28"/>
+      <stop offset="0.35" stop-color="#043f52"/>
+      <stop offset="0.7" stop-color="#07556a"/>
+      <stop offset="1" stop-color="#01151f"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.35" cy="0.2" r="0.9">
+      <stop offset="0" stop-color="#5fe6ff" stop-opacity="0.36"/>
+      <stop offset="0.5" stop-color="#1898b8" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#001018" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0b6b83" stop-opacity="0.18"/>
+      <stop offset="0.45" stop-color="#6feaff" stop-opacity="0.55"/>
+      <stop offset="0.75" stop-color="#31bfe0" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#0a495e" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#89f3ff" stop-opacity="0.05"/>
+      <stop offset="0.5" stop-color="#b9f8ff" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#3ad0ea" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#e6ffff" stop-opacity="0.20"/>
+      <stop offset="0.5" stop-color="#84e9ff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#bffaff" stop-opacity="0.14"/>
+    </linearGradient>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="blur2" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.04"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+    <radialGradient id="vignette" cx="0.5" cy="0.42" r="0.8">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.66"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1080" height="1920" fill="url(#bg)"/>
+  <rect width="1080" height="1920" fill="url(#light)"/>
+
+  <!-- deep light shafts -->
+  <g opacity="0.5" filter="url(#blur)">
+    <path d="M180 0 L360 0 L650 1920 L390 1920 Z" fill="#9ff4ff" opacity="0.10"/>
+    <path d="M650 0 L780 0 L980 1920 L760 1920 Z" fill="#62dcff" opacity="0.08"/>
+    <path d="M-100 0 L60 0 L280 1920 L40 1920 Z" fill="#3fc6e8" opacity="0.07"/>
+  </g>
+
+  <!-- caustic beams -->
+  <g fill="none" stroke-linecap="round" filter="url(#blur2)">
+    <path d="M-40 470 C 260 380, 520 620, 760 500 S 1010 330, 1160 400" stroke="url(#wave2)" stroke-width="26" opacity="0.5"/>
+    <path d="M-40 820 C 300 720, 520 940, 820 790 S 1030 650, 1160 720" stroke="url(#wave1)" stroke-width="34" opacity="0.5"/>
+    <path d="M-60 1280 C 240 1180, 500 1400, 780 1240 S 1030 1120, 1160 1180" stroke="url(#wave2)" stroke-width="20" opacity="0.4"/>
+  </g>
+
+  <!-- translucent glass waves -->
+  <g filter="url(#blur2)">
+    <path d="M0 960 C 220 790, 450 1130, 700 950 S 980 760, 1080 840 L1080 1130 C 900 1040, 760 1230, 520 1280 S 180 1180, 0 1320 Z"
+          fill="url(#glass)" opacity="0.85"/>
+    <path d="M0 1440 C 260 1300, 480 1600, 740 1430 S 1000 1280, 1080 1340 L1080 1580 C 860 1500, 700 1680, 430 1700 S 160 1600, 0 1740 Z"
+          fill="url(#glass)" opacity="0.65"/>
+  </g>
+
+  <!-- bright surface ripples -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M120 520 C 320 460, 540 610, 830 500" stroke="#bff8ff" stroke-width="2" opacity="0.35"/>
+    <path d="M80 980 C 300 870, 520 1080, 860 930" stroke="#d4fbff" stroke-width="1.5" opacity="0.30"/>
+    <path d="M180 1520 C 380 1400, 620 1620, 940 1460" stroke="#9af0ff" stroke-width="2" opacity="0.25"/>
+  </g>
+
+  <!-- bubbles -->
+  <g fill="none" stroke="#d8fdff">
+    <circle cx="210" cy="360" r="9" opacity="0.28"/>
+    <circle cx="248" cy="322" r="4" opacity="0.22"/>
+    <circle cx="840" cy="1240" r="13" opacity="0.20"/>
+    <circle cx="884" cy="1194" r="6" opacity="0.18"/>
+    <circle cx="420" cy="1700" r="7" opacity="0.22"/>
+    <circle cx="980" cy="600" r="5" opacity="0.22"/>
+    <circle cx="150" cy="1220" r="4" opacity="0.3"/>
+  </g>
+
+  <rect width="1080" height="1920" fill="url(#vignette)"/>
+  <rect width="1080" height="1920" filter="url(#grain)" opacity="0.75"/>
+</svg>

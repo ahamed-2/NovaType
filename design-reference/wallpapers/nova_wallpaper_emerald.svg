@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#06301f"/>
+      <stop offset="0.45" stop-color="#0b4a2e"/>
+      <stop offset="1" stop-color="#021b12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.32" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#38a86a" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#11663c" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leafA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3fbf78"/>
+      <stop offset="0.45" stop-color="#1c7d4c"/>
+      <stop offset="1" stop-color="#07351f"/>
+    </linearGradient>
+    <linearGradient id="leafB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2aa368"/>
+      <stop offset="0.55" stop-color="#0f5b36"/>
+      <stop offset="1" stop-color="#032416"/>
+    </linearGradient>
+    <linearGradient id="leafC" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#59d68d"/>
+      <stop offset="0.5" stop-color="#25965b"/>
+      <stop offset="1" stop-color="#0a4328"/>
+    </linearGradient>
+    <linearGradient id="vein" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ff0bd" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#62c98c" stop-opacity="0.05"/>
+    </linearGradient>
+    <radialGradient id="dew" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.35" stop-color="#d8ffe7" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#8fe5b0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.45" r="0.75">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.66"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="soft2" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.045"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+
+  <rect width="1080" height="1920" fill="url(#bg)"/>
+  <rect width="1080" height="1920" fill="url(#glow)"/>
+
+  <!-- background leaves, softly out of focus -->
+  <g filter="url(#soft2)" opacity="0.85">
+    <g transform="translate(140 230) rotate(-38) scale(2.4)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafB)"/>
+    </g>
+    <g transform="translate(920 360) rotate(42) scale(2.7)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafA)"/>
+    </g>
+    <g transform="translate(250 1640) rotate(28) scale(2.6)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafB)"/>
+    </g>
+    <g transform="translate(880 1580) rotate(-24) scale(2.4)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafA)"/>
+    </g>
+    <g transform="translate(540 1010) rotate(80) scale(3.2)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafB)"/>
+    </g>
+  </g>
+
+  <!-- mid leaves -->
+  <g filter="url(#soft)" opacity="0.92">
+    <g transform="translate(80 700) rotate(-72) scale(1.7)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafA)"/>
+    </g>
+    <g transform="translate(1000 880) rotate(66) scale(1.8)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafB)"/>
+    </g>
+    <g transform="translate(430 120) rotate(-8) scale(1.8)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafA)"/>
+    </g>
+    <g transform="translate(650 1850) rotate(16) scale(1.9)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafB)"/>
+    </g>
+  </g>
+
+  <!-- foreground leaves -->
+  <g>
+    <g transform="translate(205 470) rotate(-52) scale(1.35)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafC)"/>
+      <path d="M0,-120 C8,-40 8,60 0,142" stroke="url(#vein)" stroke-width="5" fill="none"/>
+    </g>
+    <g transform="translate(840 640) rotate(48) scale(1.5)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafA)"/>
+      <path d="M0,-120 C8,-40 8,60 0,142" stroke="url(#vein)" stroke-width="5" fill="none"/>
+    </g>
+    <g transform="translate(355 1420) rotate(34) scale(1.55)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafB)"/>
+      <path d="M0,-120 C8,-40 8,60 0,142" stroke="url(#vein)" stroke-width="5" fill="none"/>
+    </g>
+    <g transform="translate(790 1230) rotate(-62) scale(1.3)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafC)"/>
+      <path d="M0,-120 C8,-40 8,60 0,142" stroke="url(#vein)" stroke-width="5" fill="none"/>
+    </g>
+    <g transform="translate(105 1090) rotate(16) scale(1.15)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafA)"/>
+    </g>
+    <g transform="translate(985 1760) rotate(-8) scale(1.25)">
+      <path d="M0,-130 C62,-52 66,44 0,148 C-66,44 -62,-52 0,-130Z" fill="url(#leafB)"/>
+    </g>
+  </g>
+
+  <!-- dew highlights -->
+  <g opacity="0.9">
+    <ellipse cx="188" cy="438" rx="10" ry="14" fill="url(#dew)"/>
+    <ellipse cx="862" cy="604" rx="7" ry="10" fill="url(#dew)"/>
+    <ellipse cx="330" cy="1392" rx="12" ry="16" fill="url(#dew)"/>
+    <ellipse cx="812" cy="1198" rx="6" ry="9" fill="url(#dew)"/>
+    <ellipse cx="470" cy="880" rx="5" ry="8" fill="url(#dew)"/>
+    <ellipse cx="710" cy="1520" rx="9" ry="12" fill="url(#dew)"/>
+  </g>
+
+  <rect width="1080" height="1920" fill="url(#vignette)"/>
+  <rect width="1080" height="1920" filter="url(#grain)" opacity="0.55"/>
+</svg>

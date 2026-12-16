@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#020203"/>
+      <stop offset="0.35" stop-color="#0a0b0e"/>
+      <stop offset="0.65" stop-color="#111318"/>
+      <stop offset="1" stop-color="#030304"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.62" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#6f7d92" stop-opacity="0.22"/>
+      <stop offset="0.45" stop-color="#2c3440" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="smoke" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#5f6b7d" stop-opacity="0"/>
+      <stop offset="0.3" stop-color="#8c9bb2" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#d6dfec" stop-opacity="0.46"/>
+      <stop offset="0.75" stop-color="#7a889c" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#3a4352" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="smoke2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#94a3b8" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#aebdd2" stop-opacity="0.22"/>
+      <stop offset="0.65" stop-color="#5b6a80" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#26303d" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.4" stop-color="#eef3fb" stop-opacity="0.16"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="blur2" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.055"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+    <radialGradient id="vignette" cx="0.5" cy="0.42" r="0.8">
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.8"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1080" height="1920" fill="url(#bg)"/>
+  <rect width="1080" height="1920" fill="url(#glow)"/>
+
+  <!-- smoky atmosphere -->
+  <ellipse cx="760" cy="520" rx="640" ry="520" fill="#93a4bd" opacity="0.06" filter="url(#blur)"/>
+  <ellipse cx="240" cy="1440" rx="620" ry="560" fill="#5d6a7c" opacity="0.07" filter="url(#blur)"/>
+
+  <!-- flowing silk waves -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-120 1540 C 260 1260, 420 1420, 640 1120 S 1010 640, 1220 700"
+          stroke="#93a4bd" stroke-width="70" opacity="0.10" filter="url(#blur)"/>
+    <path d="M-120 1540 C 260 1260, 420 1420, 640 1120 S 1010 640, 1220 700"
+          stroke="url(#smoke)" stroke-width="22" opacity="0.7" filter="url(#blur2)"/>
+    <path d="M-120 1540 C 260 1260, 420 1420, 640 1120 S 1010 640, 1220 700"
+          stroke="url(#silk)" stroke-width="3" opacity="0.8"/>
+
+    <path d="M-80 360 C 240 520, 380 340, 620 620 S 960 1060, 1220 980"
+          stroke="#8a99b0" stroke-width="56" opacity="0.09" filter="url(#blur)"/>
+    <path d="M-80 360 C 240 520, 380 340, 620 620 S 960 1060, 1220 980"
+          stroke="url(#smoke2)" stroke-width="18" opacity="0.55" filter="url(#blur2)"/>
+    <path d="M-80 360 C 240 520, 380 340, 620 620 S 960 1060, 1220 980"
+          stroke="url(#silk)" stroke-width="2.2" opacity="0.55"/>
+
+    <path d="M-60 880 C 240 780, 460 980, 700 760 S 980 500, 1200 540"
+          stroke="url(#smoke2)" stroke-width="8" opacity="0.4" filter="url(#blur2)"/>
+    <path d="M-60 880 C 240 780, 460 980, 700 760 S 980 500, 1200 540"
+          stroke="url(#silk)" stroke-width="1.6" opacity="0.4"/>
+
+    <path d="M260 1980 C 460 1700, 560 1560, 820 1620 S 1080 1460, 1180 1380"
+          stroke="url(#smoke)" stroke-width="10" opacity="0.25" filter="url(#blur2)"/>
+  </g>
+
+  <!-- faint floating dust -->
+  <g fill="#dfe8f5">
+    <circle cx="150" cy="580" r="1.4" opacity="0.35"/>
+    <circle cx="420" cy="280" r="1.1" opacity="0.25"/>
+    <circle cx="880" cy="400" r="1.6" opacity="0.3"/>
+    <circle cx="930" cy="1160" r="1.2" opacity="0.28"/>
+    <circle cx="310" cy="1220" r="1.3" opacity="0.22"/>
+    <circle cx="600" cy="1680" r="1.5" opacity="0.3"/>
+  </g>
+
+  <rect width="1080" height="1920" fill="url(#vignette)"/>
+  <rect width="1080" height="1920" filter="url(#grain)" opacity="0.9"/>
+</svg>

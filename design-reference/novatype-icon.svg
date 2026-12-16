@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06251a"/>
+      <stop offset="0.45" stop-color="#0b4a2f"/>
+      <stop offset="1" stop-color="#02140d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#54ff9a" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#54ff9a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="n" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#eafff3"/>
+      <stop offset="1" stop-color="#b8ffe0"/>
+    </linearGradient>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <clipPath id="clip"><rect width="1024" height="1024" rx="236"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+  <rect width="1024" height="1024" rx="236" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="236" fill="url(#glow)"/>
+  <circle cx="846" cy="168" r="150" fill="#3cff6b" opacity="0.22" filter="url(#blur)"/>
+  <circle cx="156" cy="870" r="170" fill="#00d47a" opacity="0.18" filter="url(#blur)"/>
+  <rect x="176" y="216" width="672" height="592" rx="164" fill="url(#glass)" stroke="#ffffff" stroke-opacity="0.42" stroke-width="4"/>
+  <path d="M176 380 Q176 216 340 216 L684 216 Q848 216 848 380 L848 268 Q848 216 796 216 L228 216 Q176 216 176 268 Z" fill="url(#shine)" opacity="0.65"/>
+  <path d="M330 700 L330 348 Q330 322 356 322 Q372 322 388 344 L636 612 L636 322 Q636 300 660 300 Q684 300 684 322 L684 676 Q684 702 658 702 Q642 702 626 680 L378 412 L378 700 Q378 724 354 724 Q330 724 330 700 Z" fill="url(#n)"/>
+  <rect x="346" y="766" width="332" height="28" rx="14" fill="#3cff6b"/>
+  <circle cx="806" cy="272" r="30" fill="#3cff6b"/>
+  <circle cx="796" cy="262" r="10" fill="#ffffff" opacity="0.75"/>
+  </g>
+</svg>

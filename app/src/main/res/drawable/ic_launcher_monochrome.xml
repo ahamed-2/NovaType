@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NovaType monochrome launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <group android:scaleX="0.10546875" android:scaleY="0.10546875">
+    <path android:pathData="M330,700 L330,348 Q330,322 356,322 Q372,322 388,344 L636,612 L636,322 Q636,300 660,300 Q684,300 684,322 L684,676 Q684,702 658,702 Q642,702 626,680 L378,412 L378,700 Q378,724 354,724 Q330,724 330,700 Z" android:fillColor="#FFFFFFFF"/>
+    <path android:pathData="M346,766 L678,766 A14,14 0 0 1 678,794 L346,794 A14,14 0 0 1 346,766 Z" android:fillColor="#FFFFFFFF"/>
+  </group>
+</vector>
