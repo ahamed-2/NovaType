@@ -10,10 +10,12 @@ import helium314.keyboard.settings.ios.iosGroup
 /** Plain-language privacy policy; the app has no internet permission. */
 @Composable
 fun IosPrivacyScreen(onBack: () -> Unit) {
-    IosScreen(stringResource(R.string.nova_privacy), onBack) {
+    val title = stringResource(R.string.nova_privacy)
+    val body = stringResource(R.string.nova_privacy_body)
+    IosScreen(title, onBack) {
         iosGroup(
-            header = stringResource(R.string.nova_privacy).uppercase(),
-            footer = stringResource(R.string.nova_privacy_body),
+            header = title.uppercase(),
+            footer = body,
             rows = emptyList(),
         )
     }
