@@ -145,6 +145,9 @@ fun IosWallpapersScreen(onBack: () -> Unit, navigate: (String) -> Unit) {
     val footer = stringResource(R.string.nova_wallpapers_footer)
     val galleryFooter = stringResource(R.string.nova_wallpaper_gallery_footer)
     val noneFooter = stringResource(R.string.nova_wallpaper_none_footer)
+    val importFailedFooter = stringResource(R.string.nova_wallpaper_import_failed)
+    val darknessSummary = stringResource(R.string.nova_wallpaper_darkness_summary)
+    val zoomSummary = stringResource(R.string.nova_wallpaper_zoom_summary)
 
     IosScreen(stringResource(R.string.nova_wallpapers), onBack) {
         item {
@@ -153,7 +156,7 @@ fun IosWallpapersScreen(onBack: () -> Unit, navigate: (String) -> Unit) {
         iosGroup(rows = listOf {
             WallpaperPicker(selected, dim, galleryFile, version, onSelect = ::choose, onGallery = ::pickFromGallery)
         })
-        iosGroup(footer = if (importFailed) stringResource(R.string.nova_wallpaper_import_failed) else galleryFooter, rows = listOf {
+        iosGroup(footer = if (importFailed) importFailedFooter else galleryFooter, rows = listOf {
             IosRow(
                 stringResource(R.string.nova_wallpaper_gallery),
                 icon = IosRowIcon(Color(0xFF30B0C7), text = "＋"),
@@ -176,7 +179,7 @@ fun IosWallpapersScreen(onBack: () -> Unit, navigate: (String) -> Unit) {
                 )
             })
         }
-        iosGroup(footer = stringResource(R.string.nova_wallpaper_darkness_summary), rows = listOf {
+        iosGroup(footer = darknessSummary, rows = listOf {
             NovaSliderRow(
                 revision = version,
                 title = stringResource(R.string.nova_wallpaper_darkness),
@@ -217,7 +220,7 @@ fun IosWallpapersScreen(onBack: () -> Unit, navigate: (String) -> Unit) {
                     percent = true,
                 )
             },)
-            iosGroup(footer = stringResource(R.string.nova_wallpaper_zoom_summary), rows = listOf {
+            iosGroup(footer = zoomSummary, rows = listOf {
                 NovaSliderRow(
                     revision = version,
                     title = stringResource(R.string.nova_wallpaper_zoom),
