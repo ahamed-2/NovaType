@@ -58,6 +58,30 @@ private val searchHits: List<Pair<Set<String>, IosSearchHit>> =
     (allKeyboardsSwitches + feedbackSwitches + appearanceSwitches).map { setOf(it.key) to IosSearchHit.Switch(it) } + listOf(
         setOf(Settings.PREF_KEYBOARD_FONT) to IosSearchHit.Link(R.string.ios_font, IosRoute.Appearance),
         setOf(Settings.PREF_THEME_DAY_NIGHT, Settings.PREF_THEME_COLORS) to IosSearchHit.Link(R.string.ios_theme, IosRoute.Appearance),
+        setOf(
+            Settings.PREF_NOVA_WALLPAPER,
+            Settings.PREF_NOVA_WALLPAPER_DIM,
+            Settings.PREF_NOVA_WALLPAPER_BLUR,
+            Settings.PREF_NOVA_WALLPAPER_ZOOM,
+            Settings.PREF_NOVA_WALLPAPER_OFFSET_X,
+            Settings.PREF_NOVA_WALLPAPER_OFFSET_Y,
+        ) to IosSearchHit.Link(R.string.nova_wallpapers, IosRoute.Wallpapers),
+        setOf(
+            Settings.PREF_NOVA_GLASS_OPACITY,
+            Settings.PREF_NOVA_KEY_TRANSPARENCY,
+            Settings.PREF_NOVA_KEY_ROUNDNESS,
+            Settings.PREF_NOVA_NEON_GLOW,
+            Settings.PREF_NOVA_ANIMATION_SPEED,
+            Settings.PREF_NOVA_PRESS_ANIMATION,
+            Settings.PREF_NOVA_GLASS_RIPPLE,
+            Settings.PREF_NOVA_REFLECTIONS,
+            Settings.PREF_NOVA_REDUCED_MOTION,
+            Settings.PREF_KEYBOARD_HEIGHT_SCALE_PREFIX,
+            Settings.PREF_KEY_GAP_SCALE_PREFIX,
+        ) to IosSearchHit.Link(R.string.nova_glass, IosRoute.Appearance),
+        emptySet<String>() to IosSearchHit.Link(R.string.nova_privacy, IosRoute.Privacy),
+        emptySet<String>() to IosSearchHit.Link(R.string.nova_typing, IosRoute.Typing),
+        emptySet<String>() to IosSearchHit.Link(R.string.nova_preferences, IosRoute.Preferences),
     )
 
 private fun titleMatches(title: String, term: String): Boolean =
@@ -89,13 +113,13 @@ fun IosMainScreen(needsEnabling: Boolean, onEnable: () -> Unit, navigate: (Strin
     val noResults = stringResource(R.string.ios_no_results)
     val enableTitle = stringResource(R.string.ios_enable)
     val enableFooter = stringResource(R.string.ios_enable_footer)
-    val keyboards = stringResource(R.string.ios_keyboards)
-    val textReplacement = stringResource(R.string.ios_text_replacement)
-    val appearance = stringResource(R.string.ios_appearance)
-    val about = stringResource(R.string.ios_about)
-    val allKeyboards = stringResource(R.string.ios_all_keyboards)
-    val periodFooter = stringResource(R.string.ios_period_shortcut_footer)
-    val feedback = stringResource(R.string.ios_feedback)
+    val keyboards = stringResource(R.string.nova_languages)
+    val appearance = stringResource(R.string.nova_appearance)
+    val wallpapers = stringResource(R.string.nova_wallpapers)
+    val typing = stringResource(R.string.nova_typing)
+    val preferences = stringResource(R.string.nova_preferences)
+    val privacy = stringResource(R.string.nova_privacy)
+    val about = stringResource(R.string.nova_about)
 
     IosScreen(
         title = stringResource(R.string.ios_app_name),
@@ -120,11 +144,12 @@ fun IosMainScreen(needsEnabling: Boolean, onEnable: () -> Unit, navigate: (Strin
             })
         iosGroup(rows = listOf(
             { IosRow(keyboards, languageCount.toString(), IosRowIcon(Color(0xFF0A84FF), text = "⌨"), onClick = { navigate(IosRoute.Keyboards) }) },
-            { IosRow(textReplacement, icon = IosRowIcon(Color(0xFFFF9F0A), text = "✎"), onClick = { navigate(IosRoute.TextReplacement) }) },
             { IosRow(appearance, fontName, IosRowIcon(Color(0xFFBF5AF2), text = "Aa"), onClick = { navigate(IosRoute.Appearance) }) },
+            { IosRow(wallpapers, icon = IosRowIcon(Color(0xFF34C759), text = "◈"), onClick = { navigate(IosRoute.Wallpapers) }) },
+            { IosRow(typing, icon = IosRowIcon(Color(0xFFFF9F0A), text = "⌫"), onClick = { navigate(IosRoute.Typing) }) },
+            { IosRow(preferences, icon = IosRowIcon(Color(0xFF8E8E93), text = "⚙"), onClick = { navigate(IosRoute.Preferences) }) },
+            { IosRow(privacy, icon = IosRowIcon(Color(0xFF30B0C7), text = "✓"), onClick = { navigate(IosRoute.Privacy) }) },
         ))
-        iosGroup(header = allKeyboards, footer = periodFooter, rows = allKeyboardsSwitches.map { switchRow(it) })
-        iosGroup(header = feedback, rows = feedbackSwitches.map { switchRow(it) })
         iosGroup(rows = listOf {
             IosRow(about, icon = IosRowIcon(Color(0xFF8E8E93), text = "i"), onClick = { navigate(IosRoute.About) })
         })

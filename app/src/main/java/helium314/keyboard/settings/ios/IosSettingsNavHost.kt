@@ -55,7 +55,11 @@ import helium314.keyboard.settings.ios.screens.IosKeyboardsScreen
 import helium314.keyboard.settings.ios.screens.IosLayoutScreen
 import helium314.keyboard.settings.ios.screens.IosLicensesScreen
 import helium314.keyboard.settings.ios.screens.IosMainScreen
+import helium314.keyboard.settings.ios.screens.IosPreferencesScreen
+import helium314.keyboard.settings.ios.screens.IosPrivacyScreen
 import helium314.keyboard.settings.ios.screens.IosTextReplacementScreen
+import helium314.keyboard.settings.ios.screens.IosTypingScreen
+import helium314.keyboard.settings.ios.screens.IosWallpapersScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -72,6 +76,10 @@ object IosRoute {
     const val DictionaryFile = "ios_dictionary_file/" // + language tag + "/" + dictionary type
     const val TextReplacement = "ios_text_replacement"
     const val Appearance = "ios_appearance"
+    const val Wallpapers = "ios_wallpapers"
+    const val Typing = "ios_typing"
+    const val Preferences = "ios_preferences"
+    const val Privacy = "ios_privacy"
     const val About = "ios_about"
     const val Licenses = "ios_licenses"
 }
@@ -411,6 +419,10 @@ private fun Page(
         )
         route == IosRoute.TextReplacement -> IosTextReplacementScreen(goBack)
         route == IosRoute.Appearance -> IosAppearanceScreen(goBack)
+        route == IosRoute.Wallpapers -> IosWallpapersScreen(goBack, navigate)
+        route == IosRoute.Typing -> IosTypingScreen(goBack, navigate)
+        route == IosRoute.Preferences -> IosPreferencesScreen(goBack, navigate)
+        route == IosRoute.Privacy -> IosPrivacyScreen(goBack)
         route == IosRoute.About -> IosAboutScreen(goBack, navigate)
         route == IosRoute.Licenses -> IosLicensesScreen(goBack)
         route == IosRoute.Dictionaries ->

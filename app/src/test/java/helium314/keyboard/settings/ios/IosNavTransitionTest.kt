@@ -55,7 +55,7 @@ class IosNavTransitionTest {
     private val width get() = compose.onRoot().fetchSemanticsNode().size.width.toFloat()
 
     private fun openKeyboards() {
-        compose.onNodeWithText("Клавиатуры").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.waitForIdle()
         assertEquals(listOf("Клавиатуры"), titles())
     }
@@ -64,12 +64,12 @@ class IosNavTransitionTest {
         showApp()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("Клавиатуры").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.mainClock.advanceTimeBy(150)
-        assertEquals(setOf("Glasskey", "Клавиатуры"), titles().toSet())
+        assertEquals(setOf("NovaType", "Клавиатуры"), titles().toSet())
         // the incoming page is on its way in from the trailing edge, the old one is moving toward the leading edge
         val incoming = pageLeft("Клавиатуры")
-        val outgoing = pageLeft("Glasskey")
+        val outgoing = pageLeft("NovaType")
         assertTrue(incoming > 0.02f * width && incoming < 0.8f * width, "incoming at $incoming of $width")
         assertTrue(outgoing < 0f && outgoing > -0.31f * width, "outgoing at $outgoing of $width")
         compose.mainClock.autoAdvance = true
@@ -84,21 +84,21 @@ class IosNavTransitionTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag(IosBackButtonTag).performClick()
         compose.mainClock.advanceTimeBy(150)
-        assertEquals(setOf("Glasskey", "Клавиатуры"), titles().toSet())
+        assertEquals(setOf("NovaType", "Клавиатуры"), titles().toSet())
         val leaving = pageLeft("Клавиатуры")
-        val returning = pageLeft("Glasskey")
+        val returning = pageLeft("NovaType")
         assertTrue(leaving > 0.02f * width, "leaving at $leaving")
         assertTrue(returning < 0f && returning > -0.31f * width, "returning at $returning")
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        assertEquals(listOf("Glasskey"), titles())
+        assertEquals(listOf("NovaType"), titles())
     }
 
     @Test fun zeroScaleNavigatesImmediately() {
         showApp(scale = 0f)
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("Клавиатуры").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.mainClock.advanceTimeBy(50)
         assertEquals(listOf("Клавиатуры"), titles())
     }
@@ -108,7 +108,7 @@ class IosNavTransitionTest {
         compose.waitForIdle()
         assertEquals(1, compose.onAllNodesWithTag(IosBackgroundTag, useUnmergedTree = true).fetchSemanticsNodes().size)
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("Клавиатуры").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.mainClock.advanceTimeBy(150)
         assertEquals(2, titles().size)
         assertEquals(1, compose.onAllNodesWithTag(IosBackgroundTag, useUnmergedTree = true).fetchSemanticsNodes().size)
@@ -123,7 +123,7 @@ class IosNavTransitionTest {
             dispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 500f, 0.5f, BackEventCompat.EDGE_LEFT))
         }
         compose.waitForIdle()
-        assertEquals(setOf("Glasskey", "Клавиатуры"), titles().toSet())
+        assertEquals(setOf("NovaType", "Клавиатуры"), titles().toSet())
         // linear while dragging: half the gesture moves the page half the width
         val dragged = pageLeft("Клавиатуры")
         assertTrue(abs(dragged - 0.5f * width) < 0.05f * width, "dragged to $dragged of $width")
@@ -137,7 +137,7 @@ class IosNavTransitionTest {
             dispatcher.onBackPressed()
         }
         compose.waitForIdle()
-        assertEquals(listOf("Glasskey"), titles())
+        assertEquals(listOf("NovaType"), titles())
     }
 
     private fun back(x: Float, progress: Float) = BackEventCompat(x, 500f, progress, BackEventCompat.EDGE_LEFT)
@@ -150,9 +150,9 @@ class IosNavTransitionTest {
         compose.onNodeWithTag(IosBackButtonTag).performClick()
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeByFrame()
-        assertEquals(setOf("Glasskey", "Клавиатуры"), titles().toSet())
+        assertEquals(setOf("NovaType", "Клавиатуры"), titles().toSet())
         assertTrue(pageLeft("Клавиатуры") > 0f, "leaving at ${pageLeft("Клавиатуры")}")
-        assertTrue(pageLeft("Glasskey") > -0.3f * width, "returning at ${pageLeft("Glasskey")}")
+        assertTrue(pageLeft("NovaType") > -0.3f * width, "returning at ${pageLeft("NovaType")}")
     }
 
     // the user's video: the back swipe jumped half way at once. The page's edge stays under the finger, whatever
@@ -167,7 +167,7 @@ class IosNavTransitionTest {
         }
         compose.waitForIdle()
         assertTrue(abs(pageLeft("Клавиатуры") - 40f) < 2f, "at ${pageLeft("Клавиатуры")}, finger at 40")
-        assertTrue(abs(pageLeft("Glasskey") - (-0.3f * width * (1 - 40f / width))) < 2f, "below at ${pageLeft("Glasskey")}")
+        assertTrue(abs(pageLeft("NovaType") - (-0.3f * width * (1 - 40f / width))) < 2f, "below at ${pageLeft("NovaType")}")
         compose.runOnUiThread { dispatcher.dispatchOnBackProgressed(back(120f, 0.7f)) }
         compose.waitForIdle()
         assertTrue(abs(pageLeft("Клавиатуры") - 120f) < 2f, "at ${pageLeft("Клавиатуры")}, finger at 120")
@@ -182,7 +182,7 @@ class IosNavTransitionTest {
         showApp()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("Клавиатуры").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.mainClock.advanceTimeBy(100)
         val before = pageLeft("Клавиатуры")
         assertTrue(before > 0.05f * width, "still sliding in: $before")
@@ -198,7 +198,7 @@ class IosNavTransitionTest {
         compose.runOnUiThread { dispatcher.onBackPressed() }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        assertEquals(listOf("Glasskey"), titles())
+        assertEquals(listOf("NovaType"), titles())
         assertEquals(1, stack.entries.size)
     }
 
@@ -207,9 +207,9 @@ class IosNavTransitionTest {
         showApp()
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("Клавиатуры").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.mainClock.advanceTimeBy(50)
-        compose.onNodeWithText("Замена текста").performClick()
+        compose.onNodeWithText("Словари").performClick()
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(listOf(IosRoute.Main, IosRoute.Keyboards), stack.entries.map { it.route })
@@ -237,10 +237,10 @@ class IosNavTransitionTest {
     // first frame only has to draw; prepared pages are not visible
     @Test fun pushUsesAPagePreparedAheadOfTime() {
         showApp()
-        compose.mainClock.advanceTimeBy(IosNavMotion.PrewarmIdleMillis * 6)
+        compose.mainClock.advanceTimeBy(IosNavMotion.PrewarmIdleMillis * 8)
         compose.waitForIdle()
         assertEquals(IosNavMotion.prewarmRoutes(IosRoute.Main).toSet(), stack.spares.map { it.route }.toSet())
-        assertEquals(listOf("Glasskey"), titles())
+        assertEquals(listOf("NovaType"), titles())
         val spare = stack.spares.first { it.route == IosRoute.Keyboards }
         openKeyboards()
         assertTrue(stack.entries.last() === spare)
@@ -255,6 +255,9 @@ class IosNavTransitionTest {
         compose.waitForIdle()
         assertTrue(stack.spares.none { it.route == IosRoute.TextReplacement })
         val before = stack.spares.toList()
+        // Text Replacement lives on the Typing page now; use the real path there
+        compose.onNodeWithText("Ввод").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Замена текста").performClick()
         compose.waitForIdle()
         assertTrue(stack.entries.last() !in before)
@@ -312,7 +315,7 @@ class IosNavTransitionTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(listOf(IosRoute.Main), stack.entries.map { it.route })
-        assertEquals(listOf("Glasskey"), titles())
+        assertEquals(listOf("NovaType"), titles())
     }
 
     // review I4: at the root the stack does not handle back, so the activity gets it (and finishes)
@@ -337,7 +340,7 @@ class IosNavTransitionTest {
                 IosSettingsNavHost(onClickBack = {}, needsEnabling = false, onEnable = {}, animationScale = 1f, stack = stack)
             }
         }
-        compose.onNodeWithText("Клавиатуры").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Изменить").performClick() // rememberSaveable editing state of the Keyboards page
         compose.runOnUiThread { stack.push(IosRoute.AddKeyboard) }

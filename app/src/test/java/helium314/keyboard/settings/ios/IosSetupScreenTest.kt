@@ -60,7 +60,7 @@ class IosSetupScreenTest {
 
         compose.onNodeWithText("Клавиатура как на iPhone").assertExists()
         compose.onNodeWithTag(IosSetupPrimaryTag).performClick() // Продолжить
-        compose.onNodeWithText("Включите Glasskey").assertExists()
+        compose.onNodeWithText("Включите NovaType").assertExists()
         compose.onNodeWithText("Открыть настройки Android").performClick()
         assertEquals(listOf("list"), sys.calls)
 
@@ -83,10 +83,10 @@ class IosSetupScreenTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag(IosSetupPrimaryTag).performClick()
         compose.mainClock.advanceTimeBy(80)
-        val incoming = compose.onNodeWithText("Включите Glasskey").fetchSemanticsNode().boundsInRoot.left
+        val incoming = compose.onNodeWithText("Включите NovaType").fetchSemanticsNode().boundsInRoot.left
         compose.onNodeWithText("Клавиатура как на iPhone").assertExists() // the old step is still there, sliding away
         compose.mainClock.advanceTimeBy(1000)
-        val settled = compose.onNodeWithText("Включите Glasskey").fetchSemanticsNode().boundsInRoot.left
+        val settled = compose.onNodeWithText("Включите NovaType").fetchSemanticsNode().boundsInRoot.left
         assertTrue(incoming > settled + 100, "incoming $incoming, settled $settled")
     }
 

@@ -35,15 +35,16 @@ class IosAboutScreenTest {
         compose.onNodeWithText(BuildConfig.VERSION_NAME).assertExists()
         compose.onNodeWithText("Исходный код").performClick()
         compose.onNodeWithText("Лицензии").performClick()
-        assertEquals(listOf("https://github.com/r415uk3/glasskey"), opened)
+        assertEquals(listOf("https://github.com/ahamed-2"), opened)
         assertEquals(listOf(IosRoute.Licenses), routes)
     }
 
     @Test fun licensesListGplAndThirdParty() {
         compose.setContent { IosSettingsTheme(dark = true) { IosLicensesScreen(onBack = {}) } }
         listOf(
-            "Glasskey", "HeliBoard", "Inter 4.1", "Golos Text", "Onest", "Noto Sans", "Названия эмодзи (Unicode CLDR)",
-            "Казахский словарь (aosp-dictionaries)", "AndroidHiddenApiBypass", "Backdrop (AndroidLiquidGlass) 1.0.1",
+            "NovaType", "HeliBoard", "Inter 4.1", "Golos Text", "Onest", "Noto Sans", "Названия эмодзи (Unicode CLDR)",
+            "Казахский словарь (aosp-dictionaries)", "Бенгальский словарь (aosp-dictionaries)",
+            "AndroidHiddenApiBypass", "Backdrop (AndroidLiquidGlass) 1.0.1",
             "Liquid Glass catalog (AndroidLiquidGlass)",
         )
             .forEach { compose.onNodeWithText(it).assertExists() }

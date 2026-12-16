@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ios_back">Артқа</string>
-    <string name="ios_enable">Glasskey қосу</string>
-    <string name="ios_enable_footer">Glasskey-ді қосып, оны әдепкі пернетақта ретінде таңдаңыз.</string>
+    <string name="ios_enable">NovaType қосу</string>
+    <string name="ios_enable_footer">NovaType-ді қосып, оны әдепкі пернетақта ретінде таңдаңыз.</string>
     <string name="ios_keyboards">Пернетақталар</string>
     <string name="ios_add_keyboard">Пернетақта қосу…</string>
     <string name="ios_text_replacement">Мәтінді ауыстыру</string>
@@ -18,7 +18,7 @@
     <string name="ios_feedback">КЕРІ БАЙЛАНЫС</string>
     <string name="ios_sound">Дыбыс</string>
     <string name="ios_vibration">Діріл</string>
-    <string name="ios_about">Glasskey туралы</string>
+    <string name="ios_about">NovaType туралы</string>
     <string name="ios_font">Қаріп</string>
     <string name="ios_theme">Тақырып</string>
     <string name="ios_number_row">Сандар қатары</string>
@@ -46,7 +46,7 @@
     <string name="ios_version">Нұсқа</string>
     <string name="ios_source_code">Бастапқы код</string>
     <string name="ios_licenses">Лицензиялар</string>
-    <string name="ios_licenses_footer">Glasskey HeliBoard негізінде жасалған.</string>
+    <string name="ios_licenses_footer">NovaType HeliBoard негізінде жасалған.</string>
     <string name="ios_third_party">ҮШІНШІ ТАРАП КОМПОНЕНТТЕРІ</string>
     <string name="ios_kazakh_dictionary">Қазақ сөздігі (aosp-dictionaries)</string>
     <string name="ios_license_as_in_repo">Оның репозиторийінде көрсетілгендей</string>
@@ -65,14 +65,14 @@
     <string name="ios_setup_f3_title">Интернетсіз</string>
     <string name="ios_setup_f3">Терген мәтініңіз телефонда қалады.</string>
     <string name="ios_continue">Жалғастыру</string>
-    <string name="ios_setup_enable_title">Glasskey-ді қосыңыз</string>
+    <string name="ios_setup_enable_title">NovaType-ді қосыңыз</string>
     <string name="ios_setup_enable_subtitle">Android баптауларында екі қадам, сосын тере аласыз.</string>
     <string name="ios_setup_step1">Пернетақталар тізімінде қосу</string>
     <string name="ios_setup_step1_hint">Android баптаулары ашылады</string>
-    <string name="ios_setup_step2">Glasskey-ді негізгі ету</string>
+    <string name="ios_setup_step2">NovaType-ді негізгі ету</string>
     <string name="ios_setup_step2_hint">Пернетақта таңдауы ашылады</string>
     <string name="ios_setup_step_done">Дайын</string>
-    <string name="ios_setup_warning">Android пернетақта терілген мәтінді жинай алады деп ескертуі мүмкін. Бұл кез келген пернетақтаға айтылады: Glasskey-де интернетке қатынас жоқ, ол ештеңені ешқайда жібермейді.</string>
+    <string name="ios_setup_warning">Android пернетақта терілген мәтінді жинай алады деп ескертуі мүмкін. Бұл кез келген пернетақтаға айтылады: NovaType-де интернетке қатынас жоқ, ол ештеңені ешқайда жібермейді.</string>
     <string name="ios_setup_enable_action">Android баптауларын ашу</string>
     <string name="ios_setup_choose_action">Пернетақтаны таңдау</string>
     <string name="ios_later">Кейінірек</string>

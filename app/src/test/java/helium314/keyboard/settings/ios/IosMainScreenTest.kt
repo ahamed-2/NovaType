@@ -43,34 +43,45 @@ class IosMainScreenTest {
     @Test fun mainScreenShowsOnlyKeptItems() {
         show()
         listOf(
-            "Клавиатуры", "Замена текста", "Оформление", "ВСЕ КЛАВИАТУРЫ", "Автопрописные", "Автокоррекция",
-            "Предиктивный набор", "Просмотр символов", "Быстрая клавиша «.»", "ОТКЛИК", "Звук", "Вибрация", "О Glasskey",
-            "Двойное нажатие пробела вставляет точку и пробел.",
+            "Языки", "Оформление", "Обои", "Ввод", "Настройки", "Конфиденциальность", "О NovaType",
         ).forEach { compose.onNodeWithText(it).assertExists() }
-        listOf("Toolbar", "Панель инструментов", "Advanced", "Дополнительно", "Дополнительные")
-            .forEach { compose.onNodeWithText(it, substring = true).assertDoesNotExist() }
+        listOf(
+            "Замена текста", "ВСЕ КЛАВИАТУРЫ", "Автопрописные", "Автокоррекция", "Предиктивный набор",
+            "Просмотр символов", "Быстрая клавиша «.»", "ОТКЛИК", "Звук", "Вибрация",
+            "Двойное нажатие пробела вставляет точку и пробел.", "Toolbar", "Панель инструментов",
+            "Advanced", "Дополнительно", "Дополнительные",
+        ).forEach { compose.onNodeWithText(it, substring = true).assertDoesNotExist() }
     }
 
     @Test fun rowsNavigate() {
         val routes = mutableListOf<String>()
         show(navigate = { routes += it })
-        compose.onNodeWithText("Клавиатуры").performClick()
-        compose.onNodeWithText("Замена текста").performClick()
+        compose.onNodeWithText("Языки").performClick()
         compose.onNodeWithText("Оформление").performClick()
-        compose.onNodeWithText("О Glasskey").performClick()
-        assertEquals(listOf(IosRoute.Keyboards, IosRoute.TextReplacement, IosRoute.Appearance, IosRoute.About), routes)
+        compose.onNodeWithText("Обои").performClick()
+        compose.onNodeWithText("Ввод").performClick()
+        compose.onNodeWithText("Настройки").performClick()
+        compose.onNodeWithText("Конфиденциальность").performClick()
+        compose.onNodeWithText("О NovaType").performClick()
+        assertEquals(
+            listOf(
+                IosRoute.Keyboards, IosRoute.Appearance, IosRoute.Wallpapers, IosRoute.Typing,
+                IosRoute.Preferences, IosRoute.Privacy, IosRoute.About,
+            ),
+            routes,
+        )
     }
 
     @Test fun enableCardOnlyWhenNeeded() {
         var enables = 0
         show(needsEnabling = true, onEnable = { enables++ })
-        compose.onNodeWithText("Включить Glasskey").performClick()
+        compose.onNodeWithText("Включить NovaType").performClick()
         assertEquals(1, enables)
     }
 
     @Test fun noEnableCardWhenEnabled() {
         show(needsEnabling = false)
-        compose.onNodeWithText("Включить Glasskey").assertDoesNotExist()
+        compose.onNodeWithText("Включить NovaType").assertDoesNotExist()
     }
 
     @Test fun searchShowsKeptSettingOnly() {
@@ -98,6 +109,24 @@ class IosMainScreenTest {
         compose.onNode(hasSetTextAction()).performTextInput("шрифт")
         compose.onNodeWithText("Шрифт").performClick()
         assertEquals(listOf(IosRoute.Appearance), routes)
+    }
+
+    @Test fun searchLinksToNewSections() {
+        val routes = mutableListOf<String>()
+        show(navigate = { routes += it })
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextInput("обои")
+        compose.onNodeWithText("Обои").performClick()
+        field.performTextClearance()
+        field.performTextInput("ввод")
+        compose.onNodeWithText("Ввод").performClick()
+        field.performTextClearance()
+        field.performTextInput("настройки")
+        compose.onNodeWithText("Настройки").performClick()
+        field.performTextClearance()
+        field.performTextInput("конфиденциальность")
+        compose.onNodeWithText("Конфиденциальность").performClick()
+        assertEquals(listOf(IosRoute.Wallpapers, IosRoute.Typing, IosRoute.Preferences, IosRoute.Privacy), routes)
     }
 
     @Test fun searchFindsBlurSwitch() {

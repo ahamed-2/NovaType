@@ -60,7 +60,14 @@ object IosNavMotion {
      * are pushed.
      */
     fun prewarmRoutes(route: String): List<String> = when (route) {
-        IosRoute.Main -> listOf(IosRoute.Keyboards, IosRoute.Appearance, IosRoute.About)
+        IosRoute.Main -> listOf(
+            IosRoute.Keyboards,
+            IosRoute.Appearance,
+            IosRoute.Typing,
+            IosRoute.Preferences,
+            IosRoute.Privacy,
+            IosRoute.About,
+        )
         IosRoute.About -> listOf(IosRoute.Licenses)
         else -> emptyList()
     }

@@ -54,7 +54,7 @@ class IosNavRenderTest {
         compose.waitForIdle()
         val frame = capture()
         val title = compose.onAllNodesWithTag(IosLargeTitleTag).fetchSemanticsNodes()
-            .first { it.config[SemanticsProperties.Text].joinToString() == "Glasskey" }.boundsInWindow
+            .first { it.config[SemanticsProperties.Text].joinToString() == "NovaType" }.boundsInWindow
         val incoming = compose.onAllNodesWithTag(IosLargeTitleTag).fetchSemanticsNodes()
             .first { it.config[SemanticsProperties.Text].joinToString() == "Keyboards" }.boundsInWindow.left
         // black title text of the old page, left of the incoming page
