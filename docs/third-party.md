@@ -1,10 +1,11 @@
-# Third-party assets added by Glasskey
+# Third-party assets and attribution
 
-On top of everything HeliBoard ships (see README.md and LICENSE):
+NovaType is a fork of Glasskey / HeliBoard. On top of everything HeliBoard ships (see README.md and LICENSE):
 
 | Asset | Source | License |
 |---|---|---|
 | `app/src/main/assets/dicts/main_kk.dict` | `main_kk__experimental.dict` from https://codeberg.org/Helium314/aosp-dictionaries | as stated in that repository |
+| `app/src/main/assets/dicts/main_bn.dict` | `main_bn.dict` from https://codeberg.org/Helium314/aosp-dictionaries | as stated in that repository |
 | `app/src/main/res/font/inter_regular.ttf` | Inter 4.1, https://github.com/rsms/inter | SIL OFL 1.1 (`assets/licenses/inter-OFL.txt`) |
 | `app/src/main/res/font/golos_text_regular.ttf` | Golos Text, https://github.com/google/fonts/tree/main/ofl/golostext | SIL OFL 1.1 (`assets/licenses/golos_text-OFL.txt`) |
 | `app/src/main/res/font/onest_regular.ttf` | Onest, https://github.com/google/fonts/tree/main/ofl/onest | SIL OFL 1.1 (`assets/licenses/onest-OFL.txt`) |
@@ -14,6 +15,18 @@ On top of everything HeliBoard ships (see README.md and LICENSE):
 Fonts are static Regular instances subset to Latin + Cyrillic + punctuation + currency signs by `tools/fonts/make_fonts.py`
 (needs `fonttools`), which also checks that every Kazakh letter and ₸ is present.
 Emoji search files are made by `tools/emoji/make_emoji_search.py` from the CLDR JSON files (see its docstring).
+
+## NovaType original assets
+
+These files were created for NovaType and are licensed GPL-3.0-only with the rest of the app:
+
+| Asset | Notes |
+|---|---|
+| `design-reference/novatype-icon.svg`, `design-reference/novatype-icon-1024.png` | NovaType launcher icon source and 1024 px export. |
+| `design-reference/wallpapers/*.svg`, `app/src/main/res/drawable-nodpi/nova_wallpaper_*.jpg` | Six bundled wallpapers (Emerald Green, Neon AMOLED, Ocean Glass, Purple Crystal, Dark Abstract, Black Minimal). The SVGs are the editable sources; the JPEGs are the bundled Android drawables. |
+| `app/src/main/res/drawable/ic_nova_logo.xml`, `ic_nova_clipboard.xml`, `ic_nova_settings.xml`, `nova_icon_background.xml`, `nova_lang_pill_*.xml` | Toolbar mark, action icons and glass pill backgrounds. |
+
+No third-party wallpaper photography is included. The reference image in `design-reference/` is a design brief, not a bundled asset.
 
 | Library | Source | License |
 |---|---|---|

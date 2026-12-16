@@ -19,7 +19,7 @@ This project is based on Glasskey / HeliBoard (GPL-3.0-only).
 ### Changed
 - Application ID: `com.novatype.keyboard` (debug: `com.novatype.keyboard.debug`).
 - Clipboard and gesture-data provider authorities now use the NovaType ID.
-- Default languages: English (US), Bangla (Avro beta), Bangla (standard), Bangla (Khipro).
+- Default languages: English (US), Bangla (Unijoy) and Bangla (Avro, beta); English is selected on first launch.
 - Keyboard accent changed from iOS blue to NovaType neon green.
 - Settings tint, setup flow, About, launcher label and icon updated to NovaType.
 - Debug APK workflow uploads `NovaType-debug` and builds `NovaType_<version>-debug.apk`.
