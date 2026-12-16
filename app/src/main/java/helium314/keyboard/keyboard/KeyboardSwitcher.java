@@ -8,6 +8,7 @@ package helium314.keyboard.keyboard;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -50,6 +51,7 @@ import helium314.keyboard.latin.LatinIME;
 import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.RichInputMethodSubtype;
+import helium314.keyboard.latin.settings.Defaults;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.settings.SettingsKt;
 import helium314.keyboard.latin.settings.SettingsValues;
@@ -64,14 +66,17 @@ import helium314.keyboard.latin.utils.LanguageOnSpacebarUtils;
 import helium314.keyboard.latin.utils.Log;
 import helium314.keyboard.latin.utils.RecapitalizeMode;
 import helium314.keyboard.latin.utils.ResourceUtils;
+import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeUtilsAdditional;
 import helium314.keyboard.latin.utils.ToolbarMode;
+import helium314.keyboard.settings.SettingsActivity2;
 
 public final class KeyboardSwitcher {
     private static final String TAG = KeyboardSwitcher.class.getSimpleName();
 
     private InputView mCurrentInputView;
     private KeyboardWrapperView mKeyboardViewWrapper;
+    private NovaToolbarView mNovaToolbar;
     private IosBottomBar mIosBottomBar;
     private IosStripHeight mIosStripHeight;
     private View mMainKeyboardFrame;
@@ -189,6 +194,7 @@ public final class KeyboardSwitcher {
                 Log.e(TAG, "even fallback to defaults failed: " + e2.getKeyboardId(), e2.getCause());
             }
         }
+        updateNovaToolbar();
     }
 
     public void saveKeyboardState() {
@@ -688,6 +694,23 @@ public final class KeyboardSwitcher {
         mClipboardStripScrollView = mCurrentInputView.findViewById(R.id.clipboard_strip_scroll_view);
         mSuggestionStripView = mCurrentInputView.findViewById(R.id.suggestion_strip_view);
         mStripContainer = mCurrentInputView.findViewById(R.id.strip_container);
+        mNovaToolbar = mCurrentInputView.findViewById(R.id.nova_toolbar_include);
+        if (mNovaToolbar == null) mNovaToolbar = mCurrentInputView.findViewById(R.id.nova_toolbar);
+        final boolean novaGlass = KeyboardTheme.STYLE_IOS.equals(sv.mColors.getThemeStyle());
+        if (mNovaToolbar != null && novaGlass && !sv.mIsFloatingKeyboard
+                && prefs.getBoolean(Settings.PREF_NOVA_TOOLBAR, Defaults.PREF_NOVA_TOOLBAR)) {
+            mNovaToolbar.setVisibility(View.VISIBLE);
+            mNovaToolbar.bind(
+                    () -> { setClipboardKeyboard(); return kotlin.Unit.INSTANCE; },
+                    () -> { setEmojiKeyboard(); return kotlin.Unit.INSTANCE; },
+                    () -> { resetKeyboardStateToAlphabet(); return kotlin.Unit.INSTANCE; },
+                    () -> { openSettings(); return kotlin.Unit.INSTANCE; },
+                    () -> { mLatinIME.showInputPickerDialog(); return kotlin.Unit.INSTANCE; }
+            );
+            updateNovaToolbar();
+        } else if (mNovaToolbar != null) {
+            mNovaToolbar.setVisibility(View.GONE);
+        }
         setupIosStripHeight();
         mBackgroundGatheringIndicator = mCurrentInputView.findViewById(R.id.backgroundGatheringIndicator);
 
@@ -707,6 +730,50 @@ public final class KeyboardSwitcher {
 
     public void switchToSubtype(InputMethodSubtype subtype) {
         mLatinIME.switchToSubtype(subtype);
+    }
+
+    private void openSettings() {
+        Intent intent = new Intent(mThemeContext, SettingsActivity2.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        mThemeContext.startActivity(intent);
+    }
+
+    /** Refresh the floating toolbar's language pills after a subtype or enabled-language change. */
+    private void updateNovaToolbar() {
+        if (mNovaToolbar == null || mNovaToolbar.getVisibility() != View.VISIBLE) return;
+        final InputMethodSubtype current = mRichImm.getCurrentSubtype().getRawSubtype();
+        final java.util.List<InputMethodSubtype> subtypes = SubtypeSettings.INSTANCE.getEnabledSubtypes(true);
+        InputMethodSubtype next = null;
+        final int index = subtypes.indexOf(current);
+        if (index >= 0 && subtypes.size() > 1) {
+            next = subtypes.get((index + 1) % subtypes.size());
+        } else if (subtypes.size() > 1) {
+            for (InputMethodSubtype candidate : subtypes) {
+                if (!candidate.getLocale().equals(current.getLocale())) {
+                    next = candidate;
+                    break;
+                }
+            }
+        }
+        final InputMethodSubtype nextSubtype = next;
+        mNovaToolbar.setLanguages(
+                novaLanguageLabel(current),
+                nextSubtype == null ? null : novaLanguageLabel(nextSubtype),
+                nextSubtype == null ? null : () -> {
+                    mLatinIME.switchToSubtype(nextSubtype);
+                    return kotlin.Unit.INSTANCE;
+                });
+    }
+
+    private static String novaLanguageLabel(InputMethodSubtype subtype) {
+        final String locale = subtype.getLocale();
+        if (locale.startsWith("bn")) return "অ";
+        if (locale.startsWith("en")) return "EN";
+        final String language = locale.split("[_-]")[0];
+        return language.length() <= 2 ? language.toUpperCase(java.util.Locale.ROOT)
+                : language.substring(0, 2).toUpperCase(java.util.Locale.ROOT);
     }
 
     // used for debug

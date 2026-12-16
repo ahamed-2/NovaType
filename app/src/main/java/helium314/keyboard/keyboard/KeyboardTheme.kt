@@ -163,27 +163,27 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                 THEME_IOS_LIGHT -> DefaultColors(
                     themeStyle,
                     hasBorders,
-                    0xFF0088FF.toInt(), // accent: active action key
-                    if (IosBlur.isAvailable(context)) 0xBFDADADA.toInt() else 0xFFDADADA.toInt(), // Figma #DADADA at 75% over system blur, else opaque
+                    0xFF3CFF6B.toInt(), // NovaType neon accent
+                    if (IosBlur.isAvailable(context)) 0x99F2F4F1.toInt() else 0xB3F2F4F1.toInt(), // translucent glass over blur
                     0xE3FFFFFF.toInt(),
                     0xE3FFFFFF.toInt(),
                     0xE3FFFFFF.toInt(),
                     0xA6000000.toInt(),
                     0x66000000,
-                    gesture = 0x990088FF.toInt(),
+                    gesture = 0x993CFF6B.toInt(),
                     keyboardBackground = backgroundImage
                 )
                 THEME_IOS_DARK -> DefaultColors(
                     themeStyle,
                     hasBorders,
-                    0xFF0088FF.toInt(),
-                    if (IosBlur.isAvailable(context)) 0xDB1C1C1C.toInt() else 0xFF232323.toInt(), // Figma #1C1C1C at 86% over system blur, else opaque
+                    0xFF3CFF6B.toInt(),
+                    if (IosBlur.isAvailable(context)) 0x991C1C1C.toInt() else 0xB31C1C1C.toInt(),
                     0x45FFFFFF,
                     0x45FFFFFF,
                     0x45FFFFFF,
                     0xFFFFFFFF.toInt(),
                     0x80FFFFFF.toInt(),
-                    gesture = 0x990088FF.toInt(),
+                    gesture = 0x993CFF6B.toInt(),
                     keyboardBackground = backgroundImage
                 )
                 THEME_LIGHT -> DefaultColors(

@@ -20,7 +20,7 @@ import helium314.keyboard.latin.utils.defaultToolbarPref
 object Defaults {
     fun initDynamicDefaults(context: Context) {
         PREF_GESTURE_DYNAMIC_PREVIEW_FOLLOW_SYSTEM = getTransitionAnimationScale(context) != 0.0f
-        PREF_POPUP_ON = true // Glasskey: iOS always shows the key preview
+        PREF_POPUP_ON = true // NovaType: iOS always shows the key preview
     }
 
     // must correspond to a file name
@@ -40,7 +40,7 @@ object Defaults {
         LayoutType.CLIPBOARD_BOTTOM -> "clip_bottom_row"
     }
 
-    // Glasskey: iOS layouts are the defaults only for the iOS style; other styles keep HeliBoard's
+    // NovaType: iOS layouts are the defaults only for the iOS style; other styles keep HeliBoard's
     fun LayoutType.defaultForStyle(style: String?) = if (style != KeyboardTheme.STYLE_IOS) default else when (this) {
         LayoutType.SYMBOLS -> "ios_symbols"
         LayoutType.MORE_SYMBOLS -> "ios_symbols_shifted"
@@ -175,14 +175,33 @@ object Defaults {
     @JvmField
     val PREF_NAVBAR_COLOR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
     const val PREF_IOS_BLUR = true
-    // Glasskey: Russian, English, Kazakh out of the box (globe cycles in this order).
-    // Written exactly as the resource subtypes' SettingsSubtype (method.xml extra values without AsciiCapable/EmojiCapable),
-    // else selected/enabled comparisons fail and the first enabled language is taken instead.
-    private const val RU = "ru${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:russian,SupportTouchPositionCorrection"
-    const val PREF_ENABLED_SUBTYPES = RU + Separators.SETS +
-            "en-US${Separators.SET}SupportTouchPositionCorrection,TrySuppressingImeSwitcher${Separators.SETS}" +
-            "kk${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:russian"
-    const val PREF_SELECTED_SUBTYPE = RU
+    const val PREF_NOVA_TOOLBAR = true
+    const val PREF_NOVA_GLASS_OPACITY = 0.78f
+    const val PREF_NOVA_KEY_TRANSPARENCY = 0.42f
+    const val PREF_NOVA_KEY_ROUNDNESS = 0.62f
+    const val PREF_NOVA_NEON_GLOW = 0.65f
+    const val PREF_NOVA_ANIMATION_SPEED = 1.0f
+    const val PREF_NOVA_PRESS_ANIMATION = true
+    const val PREF_NOVA_GLASS_RIPPLE = true
+    const val PREF_NOVA_REFLECTIONS = true
+    const val PREF_NOVA_REDUCED_MOTION = false
+    const val PREF_NOVA_WALLPAPER = "emerald"
+    const val PREF_NOVA_WALLPAPER_DIM = 0.18f
+    const val PREF_NOVA_WALLPAPER_BLUR = 0.0f
+    const val PREF_NOVA_WALLPAPER_OFFSET_X = 0.5f
+    const val PREF_NOVA_WALLPAPER_OFFSET_Y = 0.5f
+    const val PREF_NOVA_WALLPAPER_ZOOM = 1.0f
+    // NovaType: English, Bangla (Unijoy) and Bangla (Avro phonetic) out of the box, with
+    // English selected so the keyboard matches the Liquid Glass reference on first launch.
+    // Written as the resource subtypes' SettingsSubtype (method.xml extra values without
+    // AsciiCapable/EmojiCapable), else selected/enabled comparisons fail and the first
+    // enabled language is taken instead.
+    private const val EN_US = "en-US${Separators.SET}SupportTouchPositionCorrection,TrySuppressingImeSwitcher"
+    private const val BN_UNIJOY = "bn-BD${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:bengali_unijoy"
+    private const val BN_AVRO = "bn-BD${Separators.SET}CombiningRules=bn_avro," +
+            "${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwerty|FUNCTIONAL:functional_keys_khipro"
+    const val PREF_ENABLED_SUBTYPES = EN_US + Separators.SETS + BN_UNIJOY + Separators.SETS + BN_AVRO
+    const val PREF_SELECTED_SUBTYPE = EN_US
     const val PREF_URL_DETECTION = false
     const val PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG = false
     const val PREF_TOOLBAR_MODE = "SUGGESTION_STRIP"

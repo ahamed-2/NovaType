@@ -13,6 +13,10 @@
     android:orientation="vertical" >
 
     <include
+        android:id="@+id/nova_toolbar_include"
+        layout="@layout/nova_toolbar" />
+
+    <include
         android:id="@+id/strip_container"
         layout="@layout/strip_container" />
 

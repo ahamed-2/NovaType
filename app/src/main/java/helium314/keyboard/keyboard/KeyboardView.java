@@ -8,21 +8,31 @@ package helium314.keyboard.keyboard;
 
 import static helium314.keyboard.keyboard.KeyboardTheme.STYLE_ROUNDED;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Paint.Align;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
+import android.graphics.RadialGradient;
 import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.NinePatchDrawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -38,12 +48,17 @@ import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.ios.IosActionKeyState;
 import helium314.keyboard.latin.ios.IosTrackpad;
 import helium314.keyboard.latin.common.StringUtilsKt;
+import helium314.keyboard.latin.settings.Defaults;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.suggestions.MoreSuggestions;
 import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
+import helium314.keyboard.latin.utils.ColorUtilKt;
+import helium314.keyboard.latin.utils.KtxKt;
 import helium314.keyboard.latin.utils.TypefaceUtils;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 
 /** A view that renders a virtual {@link Keyboard}. */
 // todo: this ThemeStyle-dependent stuff really should not be in here!
@@ -103,6 +118,31 @@ public class KeyboardView extends View {
     private final Paint mPaint = new Paint();
     private final Paint.FontMetrics mFontMetrics = new Paint.FontMetrics();
 
+    // NovaType liquid glass keys (iOS style only)
+    private static final int NOVA_NEON = 0xFF3CFF6B;
+    private static final int NOVA_NEON_TOP = 0xFF5CFF8C;
+    private static final int NOVA_NEON_BOTTOM = 0xFF1FD45C;
+    private static final int NOVA_NEON_INK = 0xFF052E17;
+    private final Paint mGlassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mGlassBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF mGlassRect = new RectF();
+    private final Path mGlassClipPath = new Path();
+    private final Map<Key, Float> mGlassPressProgress = new HashMap<>();
+    private float mGlassOpacity;
+    private float mKeyTransparency;
+    private float mKeyRoundness;
+    private float mNeonGlow;
+    private float mAnimationSpeed;
+    private boolean mPressAnimation;
+    private boolean mGlassRipple;
+    private boolean mReflections;
+    private boolean mReducedMotion;
+    private boolean mNovaGlass;
+    private float mDensity;
+    private ValueAnimator mGlassPressAnimator;
+    @Nullable
+    private Key mGlassAnimatedKey;
+
     public KeyboardView(final Context context, final AttributeSet attrs) {
         this(context, attrs, R.attr.keyboardViewStyle);
     }
@@ -152,6 +192,37 @@ public class KeyboardView extends View {
 
         mPaint.setAntiAlias(true);
         setFitsSystemWindows(true);
+        mDensity = getResources().getDisplayMetrics().density;
+        readNovaGlassPreferences();
+    }
+
+    /** Reads the NovaType glass settings once per keyboard load; all values are clamped defensively. */
+    private void readNovaGlassPreferences() {
+        final SharedPreferences prefs = KtxKt.prefs(getContext());
+        mNovaGlass = this instanceof MainKeyboardView
+                && KeyboardTheme.STYLE_IOS.equals(mColors.getThemeStyle());
+        mGlassOpacity = clamp(prefs.getFloat(Settings.PREF_NOVA_GLASS_OPACITY,
+                Defaults.PREF_NOVA_GLASS_OPACITY), 0f, 1f);
+        mKeyTransparency = clamp(prefs.getFloat(Settings.PREF_NOVA_KEY_TRANSPARENCY,
+                Defaults.PREF_NOVA_KEY_TRANSPARENCY), 0f, 1f);
+        mKeyRoundness = clamp(prefs.getFloat(Settings.PREF_NOVA_KEY_ROUNDNESS,
+                Defaults.PREF_NOVA_KEY_ROUNDNESS), 0f, 1f);
+        mNeonGlow = clamp(prefs.getFloat(Settings.PREF_NOVA_NEON_GLOW,
+                Defaults.PREF_NOVA_NEON_GLOW), 0f, 1f);
+        mAnimationSpeed = clamp(prefs.getFloat(Settings.PREF_NOVA_ANIMATION_SPEED,
+                Defaults.PREF_NOVA_ANIMATION_SPEED), 0.25f, 2.5f);
+        mPressAnimation = prefs.getBoolean(Settings.PREF_NOVA_PRESS_ANIMATION,
+                Defaults.PREF_NOVA_PRESS_ANIMATION);
+        mGlassRipple = prefs.getBoolean(Settings.PREF_NOVA_GLASS_RIPPLE,
+                Defaults.PREF_NOVA_GLASS_RIPPLE);
+        mReflections = prefs.getBoolean(Settings.PREF_NOVA_REFLECTIONS,
+                Defaults.PREF_NOVA_REFLECTIONS);
+        mReducedMotion = prefs.getBoolean(Settings.PREF_NOVA_REDUCED_MOTION,
+                Defaults.PREF_NOVA_REDUCED_MOTION);
+    }
+
+    private static float clamp(final float value, final float min, final float max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     @Nullable
@@ -200,6 +271,13 @@ public class KeyboardView extends View {
                 ? (Settings.getValues().mEmojiKeyFit ? 1 : Settings.getValues().mFontSizeMultiplierEmoji)
                 : Settings.getValues().mFontSizeMultiplier;
         mHintFontSizeMultiplier = Settings.getValues().mHintFontSizeMultiplier;
+        readNovaGlassPreferences();
+        mGlassPressProgress.clear();
+        if (mGlassPressAnimator != null) {
+            mGlassPressAnimator.cancel();
+            mGlassPressAnimator = null;
+            mGlassAnimatedKey = null;
+        }
     }
 
     /**
@@ -342,16 +420,146 @@ public class KeyboardView extends View {
         final KeyDrawParams params = mKeyDrawParams.mayCloneAndUpdateParams((int) (key.getHeight() * mKeyScaleForText), attr);
         params.mAnimAlpha = Constants.Color.ALPHA_OPAQUE;
 
+        final float glassPress = mNovaGlass ? glassPressAmount(key) : 0f;
+        final boolean scalePress = mNovaGlass && mPressAnimation && !mReducedMotion
+                && glassPress > 0f && !key.isSpacer();
+        if (scalePress) {
+            final float scale = 1f - 0.022f * glassPress;
+            canvas.save();
+            canvas.scale(scale, scale, key.getDrawWidth() * 0.5f, key.getHeight() * 0.5f);
+        }
+
         if (!key.isSpacer()) {
-            final Drawable background = isIdleIosActionKey(key) ? mFunctionalKeyBackground
-                    : key.selectBackgroundDrawable(mKeyBackground, mFunctionalKeyBackground, mSpacebarBackground, mActionKeyBackground);
-            onDrawKeyBackground(key, canvas, background);
+            if (mNovaGlass) {
+                onDrawNovaGlassKeyBackground(key, canvas, glassPress);
+            } else {
+                final Drawable background = isIdleIosActionKey(key) ? mFunctionalKeyBackground
+                        : key.selectBackgroundDrawable(mKeyBackground, mFunctionalKeyBackground, mSpacebarBackground, mActionKeyBackground);
+                onDrawKeyBackground(key, canvas, background);
+            }
         }
         // iOS trackpad: the keys stay, their labels and icons disappear
         if (!(IosTrackpad.hidesKeyLabels() && this instanceof MainKeyboardView))
             onDrawKeyTopVisuals(key, canvas, paint, params);
 
+        if (scalePress) canvas.restore();
         canvas.translate(-keyDrawX, -keyDrawY);
+    }
+
+    /** @return 0 when idle, 1 when fully pressed; animated values in between */
+    private float glassPressAmount(@NonNull final Key key) {
+        final Float progress = mGlassPressProgress.get(key);
+        if (progress != null) return progress;
+        return key.isPressed() ? 1f : 0f;
+    }
+
+    private static int novaAlpha(final float alpha, final int color) {
+        final int a = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
+        return (a << 24) | (color & 0x00FFFFFF);
+    }
+
+    /**
+     * NovaType Liquid Glass key: translucent gradient fill, hairline rim, top reflection and
+     * an optional radial press ripple. Action keys (Enter, send, ...) use the neon accent.
+     */
+    private void onDrawNovaGlassKeyBackground(@NonNull final Key key, @NonNull final Canvas canvas,
+            final float pressAmount) {
+        final int width = key.getDrawWidth();
+        final int height = key.getHeight();
+        if (width <= 0 || height <= 0) return;
+
+        final boolean dark = ColorUtilKt.isDarkColor(mColors.get(ColorType.MAIN_BACKGROUND));
+        final boolean action = key.hasActionKeyBackground() && !isIdleIosActionKey(key);
+        final boolean functional = key.hasFunctionalBackground();
+        final boolean spacebar = key.getBackgroundType() == Key.BACKGROUND_TYPE_SPACEBAR;
+        final float radius = Math.min(width, height) * (0.10f + 0.26f * mKeyRoundness);
+        mGlassRect.set(0f, 0f, width, height);
+
+        // neon halo behind the key (drawn as a few cheap strokes, no blur filter per frame)
+        if (action && mNeonGlow > 0f) {
+            final float spread = mDensity * (1.5f + 4.5f * mNeonGlow);
+            mGlassBorderPaint.setStyle(Paint.Style.STROKE);
+            for (int i = 3; i >= 1; i--) {
+                final float grow = spread * i / 3f;
+                mGlassBorderPaint.setStrokeWidth(mDensity * 1.4f);
+                mGlassBorderPaint.setColor(novaAlpha(0.035f + 0.012f * i, NOVA_NEON));
+                canvas.drawRoundRect(-grow, -grow, width + grow, height + grow,
+                        radius + grow, radius + grow, mGlassBorderPaint);
+            }
+        }
+
+        final int topColor;
+        final int bottomColor;
+        if (action) {
+            topColor = novaAlpha(0.94f, pressAmount > 0.01f ? 0xFF6BFF97 : NOVA_NEON_TOP);
+            bottomColor = novaAlpha(0.98f, pressAmount > 0.01f ? 0xFF2AE86A : NOVA_NEON_BOTTOM);
+        } else {
+            final float opacityFactor = 0.65f + 0.35f * mGlassOpacity;
+            float baseAlpha = dark
+                    ? 0.07f + 0.20f * mKeyTransparency
+                    : 0.15f + 0.55f * mKeyTransparency;
+            if (functional) baseAlpha *= 0.82f;
+            if (spacebar) baseAlpha *= 1.12f;
+            baseAlpha = Math.max(0.02f, baseAlpha * opacityFactor + pressAmount * (dark ? 0.09f : 0.12f));
+            topColor = novaAlpha(baseAlpha, dark ? 0xFFFFFF : 0xFFFFFF);
+            bottomColor = novaAlpha(baseAlpha * 0.52f, 0xFFFFFF);
+        }
+
+        mGlassPaint.setStyle(Paint.Style.FILL);
+        mGlassPaint.setShader(new LinearGradient(0f, 0f, 0f, height,
+                topColor, bottomColor, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(mGlassRect, radius, radius, mGlassPaint);
+        mGlassPaint.setShader(null);
+
+        // clip to the key so reflections and the ripple never bleed into neighbouring keys
+        mGlassClipPath.reset();
+        mGlassClipPath.addRoundRect(mGlassRect, radius, radius, android.graphics.Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(mGlassClipPath);
+
+        if (mReflections) {
+            // broad top-light reflection, like light hitting a glass tile
+            final float reflectionHeight = height * 0.62f;
+            mGlassPaint.setShader(new LinearGradient(0f, 0f, 0f, reflectionHeight,
+                    novaAlpha(dark ? 0.16f : 0.30f, 0xFFFFFF),
+                    novaAlpha(0f, 0xFFFFFF), Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, width, reflectionHeight, mGlassPaint);
+
+            // small specular spot in the upper-left corner
+            mGlassPaint.setShader(new RadialGradient(
+                    width * 0.28f, height * 0.06f, Math.max(width, height) * 0.72f,
+                    novaAlpha(dark ? 0.10f : 0.18f, 0xFFFFFF),
+                    novaAlpha(0f, 0xFFFFFF), Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, width, height * 0.75f, mGlassPaint);
+            mGlassPaint.setShader(null);
+        }
+
+        // inner bottom shade gives the tile thickness
+        mGlassPaint.setShader(new LinearGradient(0f, height * 0.55f, 0f, height,
+                novaAlpha(0f, 0x000000), novaAlpha(dark ? 0.10f : 0.05f, 0x000000),
+                Shader.TileMode.CLAMP));
+        canvas.drawRect(0f, height * 0.55f, width, height, mGlassPaint);
+        mGlassPaint.setShader(null);
+
+        if (mGlassRipple && pressAmount > 0.01f) {
+            final float rippleRadius = Math.max(width, height) * (0.22f + 0.62f * pressAmount);
+            mGlassPaint.setShader(new RadialGradient(width * 0.5f, height * 0.5f, rippleRadius,
+                    novaAlpha(0.20f * pressAmount, 0xFFFFFF), novaAlpha(0f, 0xFFFFFF),
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, width, height, mGlassPaint);
+            mGlassPaint.setShader(null);
+        }
+        canvas.restore();
+
+        // hairline rim
+        mGlassBorderPaint.setStyle(Paint.Style.STROKE);
+        mGlassBorderPaint.setStrokeWidth(Math.max(1f, mDensity * 0.8f));
+        mGlassBorderPaint.setColor(action
+                ? novaAlpha(0.55f + 0.25f * pressAmount, 0xFFFFFF)
+                : novaAlpha((dark ? 0.22f : 0.44f) + 0.20f * pressAmount, 0xFFFFFF));
+        final float inset = mGlassBorderPaint.getStrokeWidth() * 0.5f;
+        canvas.drawRoundRect(inset, inset, width - inset, height - inset,
+                radius - inset, radius - inset, mGlassBorderPaint);
     }
 
     // Draw key background.
@@ -435,7 +643,8 @@ public class KeyboardView extends View {
                 if (StringUtilsKt.isEmoji(label))
                     paint.setColor(key.selectTextColor(params) | 0xFF000000); // ignore alpha for emojis (though actually color isn't applied anyway and we could just set white)
                 else if (key.hasActionKeyBackground())
-                    paint.setColor(mColors.get(ColorType.ACTION_KEY_ICON));
+                    paint.setColor(mNovaGlass && !isIdleIosActionKey(key)
+                            ? NOVA_NEON_INK : mColors.get(ColorType.ACTION_KEY_ICON));
                 else if (this instanceof EmojiPageKeyboardView)
                     paint.setColor(mColors.get(ColorType.EMOJI_KEY_TEXT));
                 else if (this instanceof PopupKeysKeyboardView)
@@ -635,6 +844,60 @@ public class KeyboardView extends View {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         freeOffscreenBuffer();
+        if (mGlassPressAnimator != null) {
+            mGlassPressAnimator.cancel();
+            mGlassPressAnimator = null;
+        }
+    }
+
+    /** Called by {@link MainKeyboardView} when a key goes down, to animate the glass tile. */
+    public void onNovaKeyPressed(@NonNull final Key key) {
+        if (!mNovaGlass) return;
+        animateGlassPress(key, true);
+    }
+
+    /** Called by {@link MainKeyboardView} when a key is released. */
+    public void onNovaKeyReleased(@NonNull final Key key) {
+        if (!mNovaGlass) return;
+        animateGlassPress(key, false);
+    }
+
+    private void animateGlassPress(@NonNull final Key key, final boolean down) {
+        if (!mPressAnimation || mReducedMotion) {
+            if (down) mGlassPressProgress.put(key, 1f);
+            else mGlassPressProgress.remove(key);
+            invalidateKey(key);
+            return;
+        }
+        if (mGlassPressAnimator != null) {
+            mGlassPressAnimator.cancel();
+            mGlassPressAnimator = null;
+            if (mGlassAnimatedKey != null && mGlassAnimatedKey != key) {
+                mGlassPressProgress.remove(mGlassAnimatedKey);
+                invalidateKey(mGlassAnimatedKey);
+            }
+        }
+        final Float current = mGlassPressProgress.get(key);
+        final float start = current != null ? current : (down ? 0f : 1f);
+        final float end = down ? 1f : 0f;
+        if (Math.abs(end - start) < 0.01f) {
+            if (down) mGlassPressProgress.put(key, 1f);
+            else mGlassPressProgress.remove(key);
+            invalidateKey(key);
+            return;
+        }
+        mGlassAnimatedKey = key;
+        final ValueAnimator animator = ValueAnimator.ofFloat(start, end);
+        animator.setDuration((long) ((down ? 85 : 135) / mAnimationSpeed));
+        animator.setInterpolator(down ? new DecelerateInterpolator() : new AccelerateInterpolator());
+        animator.addUpdateListener(animation -> {
+            final float value = (float) animation.getAnimatedValue();
+            if (value <= 0.001f && !key.isPressed()) mGlassPressProgress.remove(key);
+            else mGlassPressProgress.put(key, value);
+            invalidateKey(key);
+        });
+        mGlassPressAnimator = animator;
+        animator.start();
     }
 
     /** iOS: go / search / send are grey with a dimmed icon until the field contains text */
@@ -661,6 +924,7 @@ public class KeyboardView extends View {
         icon.setAlpha(Constants.Color.ALPHA_OPAQUE);
         if (key.hasActionKeyBackground()) {
             mColors.setColor(icon, ColorType.ACTION_KEY_ICON);
+            if (mNovaGlass) icon.setTint(NOVA_NEON_INK);
         } else if (key.isShift() && keyboard != null) {
             if (keyboard.mId.getElement().isAlphabetShifted())
                 mColors.setColor(icon, ColorType.SHIFT_KEY_ICON);

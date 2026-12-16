@@ -55,6 +55,7 @@ import helium314.keyboard.keyboard.MainKeyboardView;
 import helium314.keyboard.keyboard.KeyboardTheme;
 import helium314.keyboard.latin.ios.IosActionKeyState;
 import helium314.keyboard.latin.ios.IosBlur;
+import helium314.keyboard.latin.ios.NovaWallpaper;
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Constants;
@@ -65,6 +66,7 @@ import helium314.keyboard.latin.define.DebugFlags;
 import helium314.keyboard.latin.dictionary.history.UserHistoryDictUtils;
 import helium314.keyboard.latin.inputlogic.InputLogic;
 import helium314.keyboard.latin.settings.Settings;
+import helium314.keyboard.latin.settings.Defaults;
 import helium314.keyboard.latin.settings.SettingsSubtype;
 import helium314.keyboard.latin.settings.SettingsValues;
 import helium314.keyboard.latin.suggestions.SuggestionStripView;
@@ -999,6 +1001,9 @@ public class LatinIME extends InputMethodService implements
         if (mInputView == null) return;
         final View frame = mInputView.findViewById(R.id.main_keyboard_frame);
         if (frame == null) return;
+        // a selected wallpaper already paints the panel; do not replace it with the blur drawable
+        final String wallpaper = KtxKt.prefs(this).getString(Settings.PREF_NOVA_WALLPAPER, Defaults.PREF_NOVA_WALLPAPER);
+        if (!NovaWallpaper.KEY_NONE.equals(wallpaper)) return;
         final android.graphics.drawable.Drawable blur = IosBlur.createPanelBlur(frame,
                 mSettings.getCurrent().mColors.get(ColorType.MAIN_BACKGROUND), 27 * getResources().getDisplayMetrics().density);
         if (blur != null) frame.setBackground(blur);

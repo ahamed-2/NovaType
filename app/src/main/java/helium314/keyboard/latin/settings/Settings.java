@@ -12,8 +12,6 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.graphics.BitmapFactory;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.ContextThemeWrapper;
 import android.view.inputmethod.EditorInfo;
@@ -32,6 +30,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.RichInputMethodSubtype;
 import helium314.keyboard.latin.common.StringUtils;
+import helium314.keyboard.latin.ios.NovaWallpaper;
 import helium314.keyboard.latin.utils.DeviceProtectedUtils;
 import helium314.keyboard.latin.utils.FoldableUtils;
 import helium314.keyboard.latin.utils.KtxKt;
@@ -69,6 +68,24 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_CUSTOM_ICON_NAMES = "custom_icon_names";
     public static final String PREF_TOOLBAR_CUSTOM_KEY_CODES = "toolbar_custom_key_codes";
     public static final String PREF_LAYOUT_PREFIX = "layout_";
+
+    // NovaType liquid glass
+    public static final String PREF_NOVA_TOOLBAR = "nova_floating_toolbar";
+    public static final String PREF_NOVA_GLASS_OPACITY = "nova_glass_opacity";
+    public static final String PREF_NOVA_KEY_TRANSPARENCY = "nova_key_transparency";
+    public static final String PREF_NOVA_KEY_ROUNDNESS = "nova_key_roundness";
+    public static final String PREF_NOVA_NEON_GLOW = "nova_neon_glow";
+    public static final String PREF_NOVA_ANIMATION_SPEED = "nova_animation_speed";
+    public static final String PREF_NOVA_PRESS_ANIMATION = "nova_press_animation";
+    public static final String PREF_NOVA_GLASS_RIPPLE = "nova_glass_ripple";
+    public static final String PREF_NOVA_REFLECTIONS = "nova_reflections";
+    public static final String PREF_NOVA_REDUCED_MOTION = "nova_reduced_motion";
+    public static final String PREF_NOVA_WALLPAPER = "nova_wallpaper";
+    public static final String PREF_NOVA_WALLPAPER_DIM = "nova_wallpaper_dim";
+    public static final String PREF_NOVA_WALLPAPER_BLUR = "nova_wallpaper_blur";
+    public static final String PREF_NOVA_WALLPAPER_OFFSET_X = "nova_wallpaper_offset_x";
+    public static final String PREF_NOVA_WALLPAPER_OFFSET_Y = "nova_wallpaper_offset_y";
+    public static final String PREF_NOVA_WALLPAPER_ZOOM = "nova_wallpaper_zoom";
 
     public static final String PREF_AUTO_CAP = "auto_cap";
     public static final String PREF_VIBRATE_ON = "vibrate_on";
@@ -275,6 +292,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
                 return;
             }
             ToolbarUtilsKt.clearCustomToolbarKeyCodes();
+            if (isNovaWallpaperPreference(key)) clearCachedBackgroundImages();
             loadSettings(mContext, mSettingsValues.mLocale, mSettingsValues.mInputAttributes);
             StatsUtils.onLoadSettings(mSettingsValues);
         } finally {
@@ -505,16 +523,13 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
         final int index = (night ? 1 : 0) + (landscape ? 2 : 0);
         if (sCachedBackgroundImages[index] != null) return sCachedBackgroundImages[index];
 
-        File image = getCustomBackgroundFile(context, night, landscape);
-        if (!image.isFile() && landscape)
-            image = getCustomBackgroundFile(context, night, false); // fall back to portrait image for historic reasons
-        if (!image.isFile()) return null;
         try {
-            sCachedBackgroundImages[index] = new BitmapDrawable(context.getResources(), BitmapFactory.decodeFile(image.getAbsolutePath()));
-            return sCachedBackgroundImages[index];
+            sCachedBackgroundImages[index] = NovaWallpaper.create(context, night);
         } catch (Exception e) {
-            return null;
+            Log.w(TAG, "could not load NovaType wallpaper", e);
+            sCachedBackgroundImages[index] = null;
         }
+        return sCachedBackgroundImages[index];
     }
 
     public static File getCustomBackgroundFile(final Context context, final boolean night, final boolean landscape) {
@@ -523,6 +538,15 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
 
     public static void clearCachedBackgroundImages() {
         Arrays.fill(sCachedBackgroundImages, null);
+    }
+
+    private static boolean isNovaWallpaperPreference(final String key) {
+        return PREF_NOVA_WALLPAPER.equals(key)
+                || PREF_NOVA_WALLPAPER_DIM.equals(key)
+                || PREF_NOVA_WALLPAPER_BLUR.equals(key)
+                || PREF_NOVA_WALLPAPER_OFFSET_X.equals(key)
+                || PREF_NOVA_WALLPAPER_OFFSET_Y.equals(key)
+                || PREF_NOVA_WALLPAPER_ZOOM.equals(key);
     }
 
     public static Context getDayNightContext(final Context context, final boolean wantNight) {

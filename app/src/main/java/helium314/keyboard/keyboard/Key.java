@@ -516,6 +516,11 @@ public class Key implements Comparable<Key> {
         return mBackgroundType == BACKGROUND_TYPE_ACTION;
     }
 
+    /** whether the key is currently held down (or locked, e.g. a latched shift) */
+    public final boolean isPressed() {
+        return mPressed || mLocked;
+    }
+
     public final boolean isShift() {
         return mCode == KeyCode.SHIFT;
     }

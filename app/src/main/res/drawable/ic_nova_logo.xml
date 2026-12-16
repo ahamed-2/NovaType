@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NovaType mark: emerald glass disc with an N and a neon dot. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp"
+    android:viewportWidth="32" android:viewportHeight="32">
+    <path android:pathData="M16,0 A16,16 0 1 1 16,32 A16,16 0 1 1 16,0 Z">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+            <gradient android:type="linear" android:startX="4" android:startY="2" android:endX="28" android:endY="32">
+                <item android:offset="0" android:color="#FF0E5A39"/>
+                <item android:offset="1" android:color="#FF031B11"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M16,0.8 A15.2,15.2 0 1 1 16,31.2 A15.2,15.2 0 1 1 16,0.8 Z"
+        android:strokeColor="#55FFFFFF" android:strokeWidth="1.2"/>
+    <path android:pathData="M9.7,22.4 L9.7,10.1 Q9.7,9.1 10.6,9.1 Q11.3,9.1 11.9,9.9 L20.2,19.6 L20.2,9.6 Q20.2,8.8 21,8.8 Q21.8,8.8 21.8,9.6 L21.8,21.7 Q21.8,22.7 20.9,22.7 Q20.2,22.7 19.6,21.9 L11.3,12.2 L11.3,22.4 Q11.3,23.2 10.5,23.2 Q9.7,23.2 9.7,22.4 Z"
+        android:fillColor="#FFFFFFFF"/>
+    <path android:pathData="M23.2,7.2 A2.2,2.2 0 1 1 23.2,11.6 A2.2,2.2 0 1 1 23.2,7.2 Z" android:fillColor="#FF3CFF6B"/>
+</vector>
