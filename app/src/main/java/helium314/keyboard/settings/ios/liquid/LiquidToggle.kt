@@ -1,5 +1,5 @@
 // Ported from Kyant0/AndroidLiquidGlass catalog @65ab177 (catalog/.../components/LiquidToggle.kt), Apache-2.0,
-// Copyright Kyant. Modifications (Glasskey):
+// Copyright Kyant. Modifications (NovaType):
 // - package; `com.kyant.shapes.Capsule` -> [Capsule] (RoundedCornerShape(50));
 // - colours from LocalIosColors (switchOn #34C759 light / #30D158 dark, switchOff track) instead of
 //   isSystemInDarkTheme() and the catalog's literals;

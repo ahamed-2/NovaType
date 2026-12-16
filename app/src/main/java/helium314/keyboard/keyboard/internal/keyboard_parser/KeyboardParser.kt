@@ -249,7 +249,7 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
                 { newPeriod.copy(newGroupId = 2, newType = newPeriod.type, newLabelFlags = it.labelFlags or newPeriod.labelFlags) }
             )
             baseKeys.removeAt(baseKeys.lastIndex)
-            // functional rows without comma / period (e.g. Glasskey ios_functional): keep the letters in the row above
+            // functional rows without comma / period (e.g. NovaType ios_functional): keep the letters in the row above
             if (!commaSlot) baseKeys.last().add(newComma)
             if (!periodSlot) baseKeys.last().add(newPeriod)
         }

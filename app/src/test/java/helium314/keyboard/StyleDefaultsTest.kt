@@ -20,7 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Glasskey changes defaults for the iOS style only; the stock styles keep HeliBoard's behaviour. */
+/** NovaType changes defaults for the iOS/Liquid Glass style only; the stock styles keep HeliBoard's behaviour. */
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowInputMethodManager2::class, ShadowProximityInfo::class])
 class StyleDefaultsTest {

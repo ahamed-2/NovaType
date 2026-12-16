@@ -17,7 +17,7 @@ class RebrandTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test fun applicationIdIsOurs() {
-        assertTrue(BuildConfig.APPLICATION_ID.startsWith("io.github.r415uk3.glasskey"), BuildConfig.APPLICATION_ID)
+        assertTrue(BuildConfig.APPLICATION_ID.startsWith("com.novatype.keyboard"), BuildConfig.APPLICATION_ID)
     }
 
     @Test fun authoritiesAreNotHeliboards() {
@@ -27,7 +27,7 @@ class RebrandTest {
         }
     }
 
-    @Test fun imeNameIsGlasskey() {
-        assertTrue(context.getString(R.string.english_ime_name).startsWith("Glasskey"))
+    @Test fun imeNameIsNovaType() {
+        assertTrue(context.getString(R.string.english_ime_name).startsWith("NovaType"))
     }
 }

@@ -17,7 +17,7 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
  * (the one SystemUI uses). It is not public API, so everything here is best effort: null means "no blur".
  */
 object IosBlur {
-    private const val TAG = "GlasskeyBlur"
+    private const val TAG = "NovaTypeBlur"
 
     @JvmStatic
     fun isAvailable(context: Context): Boolean =

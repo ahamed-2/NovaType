@@ -10,11 +10,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.r415uk3.glasskey"
+        applicationId = "com.novatype.keyboard"
         minSdk = 21
         targetSdk = 37
         versionCode = 4300
-        versionName = "1.0"
+        versionName = "1.0.0"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -22,14 +22,17 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
-    // release key stays outside the repo: GLASSKEY_STORE_FILE etc. in ~/.gradle/gradle.properties
-    val releaseStore = providers.gradleProperty("GLASSKEY_STORE_FILE").orNull
+    // release key stays outside the repo: NOVATYPE_STORE_FILE etc. in ~/.gradle/gradle.properties.
+    // GLASSKEY_* names remain supported so existing local signing setups keep working.
+    fun signingProperty(name: String) = providers.gradleProperty("NOVATYPE_$name").orNull
+        ?: providers.gradleProperty("GLASSKEY_$name").orNull
+    val releaseStore = signingProperty("STORE_FILE")
     signingConfigs {
         if (releaseStore != null) create("release") {
             storeFile = file(releaseStore)
-            storePassword = providers.gradleProperty("GLASSKEY_STORE_PASSWORD").get()
-            keyAlias = providers.gradleProperty("GLASSKEY_KEY_ALIAS").get()
-            keyPassword = providers.gradleProperty("GLASSKEY_KEY_PASSWORD").get()
+            storePassword = signingProperty("STORE_PASSWORD")
+            keyAlias = signingProperty("KEY_ALIAS")
+            keyPassword = signingProperty("KEY_PASSWORD")
         }
     }
 
@@ -78,7 +81,7 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "Glasskey_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "NovaType_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }

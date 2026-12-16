@@ -1,5 +1,5 @@
 // Ported from Kyant0/AndroidLiquidGlass catalog @65ab177 (catalog/.../components/LiquidButton.kt), Apache-2.0,
-// Copyright Kyant. Modifications (Glasskey):
+// Copyright Kyant. Modifications (NovaType):
 // - package; `com.kyant.shapes.Capsule` (not in backdrop 1.0.1) -> [Capsule], a RoundedCornerShape(50) (circular, not
 //   G2-continuous, corners);
 // - new [level] parameter: GlassLevel.LENS draws the catalog's vibrancy + blur + lens; BLUR (Android 12) drops the lens

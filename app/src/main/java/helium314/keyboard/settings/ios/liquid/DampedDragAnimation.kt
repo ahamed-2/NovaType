@@ -1,5 +1,5 @@
 // Ported from Kyant0/AndroidLiquidGlass catalog @65ab177 (catalog/.../utils/DampedDragAnimation.kt), Apache-2.0,
-// Copyright Kyant. Modifications (Glasskey): package; [modifier] uses [awaitSwitchDragGestures] instead of
+// Copyright Kyant. Modifications (NovaType): package; [modifier] uses [awaitSwitchDragGestures] instead of
 // `inspectDragGestures`, so the pointer is claimed only after horizontal movement (a vertical drag that starts on the
 // switch scrolls the list) and an abandoned gesture calls the new [onDragCancelled] instead of [onDragStopped];
 // the first drag event carries the whole offset since the down (no distance is lost to the touch slop).

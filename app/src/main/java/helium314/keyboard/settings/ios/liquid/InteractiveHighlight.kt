@@ -1,5 +1,5 @@
 // Ported from Kyant0/AndroidLiquidGlass catalog @65ab177 (catalog/.../utils/InteractiveHighlight.kt), Apache-2.0,
-// Copyright Kyant. Modifications (Glasskey): package; backdrop 1.0.1 has no multiplatform `RuntimeShader` wrapper, so the
+// Copyright Kyant. Modifications (NovaType): package; backdrop 1.0.1 has no multiplatform `RuntimeShader` wrapper, so the
 // spot light uses android.graphics.RuntimeShader, created only on Android 13+ and only when [useShader] (callers pass
 // false below GlassLevel.LENS), held in [HighlightShader] so nothing API 33 is touched on older devices; otherwise the
 // catalog's plain-fill fallback is drawn.

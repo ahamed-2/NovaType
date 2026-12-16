@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="spell_checker_service_name">Checkyer Lytherennans Glasskey</string>
-    <string name="ime_settings">Settyansow Glasskey</string>
-    <string name="android_spell_checker_settings">Settyansow Checkyer Lytherennans Glasskey</string>
+    <string name="spell_checker_service_name">Checkyer Lytherennans NovaType</string>
+    <string name="ime_settings">Settyansow NovaType</string>
+    <string name="android_spell_checker_settings">Settyansow Checkyer Lytherennans NovaType</string>
     <string name="vibrate_on_keypress">Krena war tava</string>
     <string name="vibrate_in_dnd_mode">Krena yn fordh na ankombra</string>
     <string name="sound_on_keypress">Sowndya war tava</string>

@@ -1,5 +1,5 @@
 // Ported from Kyant0/AndroidLiquidGlass catalog @65ab177 (Apache-2.0), Copyright Kyant.
-// Modifications (Glasskey): the catalog's `inspectDragGestures` helper was not among the copied sources; this is a
+// Modifications (NovaType): the catalog's `inspectDragGestures` helper was not among the copied sources; this is a
 // reimplementation with the same contract (report a press and every movement of the first pointer, never consume, so
 // clickable / scrollable modifiers on the same node keep working), plus [awaitSwitchDragGestures] for the toggle,
 // which claims the pointer only after horizontal movement so that a vertical drag scrolls the list instead.

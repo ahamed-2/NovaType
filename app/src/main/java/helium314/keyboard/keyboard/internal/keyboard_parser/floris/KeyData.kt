@@ -173,7 +173,7 @@ data class VariationSelector(
     val date: AbstractKeyData? = null,
     val time: AbstractKeyData? = null,
     val datetime: AbstractKeyData? = null,
-    // Glasskey: text fields whose action is search (iOS adds a period key there)
+    // NovaType: text fields whose action is search (iOS adds a period key there)
     val search: AbstractKeyData? = null,
 ) : AbstractKeyData {
     override fun compute(params: KeyboardParams, isPopup: Boolean): KeyData? {
