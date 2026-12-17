@@ -215,7 +215,13 @@ fun rememberPrefsVersion(): Int {
 
 /** Row with a switch bound to a boolean pref; tapping anywhere on the row toggles it. */
 @Composable
-fun IosSwitchRow(title: String, prefKey: String, default: Boolean, onChange: ((Boolean) -> Unit)? = null) {
+fun IosSwitchRow(
+    title: String,
+    prefKey: String,
+    default: Boolean,
+    subtitle: (@Composable (Boolean) -> String)? = null,
+    onChange: ((Boolean) -> Unit)? = null,
+) {
     val prefs = LocalContext.current.prefs()
     var checked by remember(prefKey) { mutableStateOf(prefs.getBoolean(prefKey, default)) }
     DisposableEffect(prefs, prefKey) {
@@ -239,6 +245,7 @@ fun IosSwitchRow(title: String, prefKey: String, default: Boolean, onChange: ((B
             role = Role.Switch
             toggleableState = ToggleableState(checked)
         },
+        subtitle = subtitle?.invoke(checked),
     )
 }
 

@@ -6,9 +6,6 @@ import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.widget.ImageButton
 import android.widget.LinearLayout
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import helium314.keyboard.event.HapticEvent
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
@@ -16,19 +13,9 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
 
-/** Strip under the keys in iOS style. Sits above the gesture-navigation area by padding itself with the nav bar inset. */
+/** Strip under the keys in iOS style. The navigation-bar inset is applied once by InputView on the keyboard panel. */
 class IosBottomBar(context: Context, attrs: AttributeSet?) : LinearLayout(context, attrs) {
     private val globe: ImageButton get() = findViewById(R.id.ios_globe)
-    private val basePaddingBottom = paddingBottom
-
-    override fun onFinishInflate() {
-        super.onFinishInflate()
-        ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-            val navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            view.updatePadding(bottom = basePaddingBottom + navBar.bottom)
-            insets
-        }
-    }
 
     fun bind(switchToNext: () -> Unit, showPicker: () -> Unit) {
         val controller = GlobeController(switchToNext, showPicker) {

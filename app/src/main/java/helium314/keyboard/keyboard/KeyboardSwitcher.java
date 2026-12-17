@@ -21,6 +21,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
+import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodSubtype;
 import android.widget.FrameLayout;
@@ -35,6 +36,7 @@ import androidx.annotation.Nullable;
 
 import helium314.keyboard.event.Event;
 import helium314.keyboard.keyboard.clipboard.ClipboardHistoryView;
+import helium314.keyboard.keyboard.clipboard.ClipboardSearchBar;
 import helium314.keyboard.keyboard.emoji.EmojiPalettesView;
 import helium314.keyboard.keyboard.emoji.IosEmojiSearchBar;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
@@ -45,6 +47,7 @@ import helium314.keyboard.keyboard.internal.LayoutDirective;
 import helium314.keyboard.keyboard.internal.ShiftMode;
 import helium314.keyboard.keyboard.internal.keyboard_parser.EmojiParserKt;
 import helium314.keyboard.latin.CapsMode;
+import helium314.keyboard.latin.ClipboardHistoryEntry;
 import helium314.keyboard.latin.InputView;
 import helium314.keyboard.latin.KeyboardWrapperView;
 import helium314.keyboard.latin.LatinIME;
@@ -87,6 +90,10 @@ public final class KeyboardSwitcher {
     private boolean mIosEmojiSearchActive;
     private boolean mIosEmojiSearchPaused;
     private String mIosEmojiQuery = "";
+    // Clipboard search: while active, typing edits mClipboardSearchQuery shown above the letters
+    private ClipboardSearchBar mClipboardSearchBar;
+    private boolean mClipboardSearchActive;
+    private String mClipboardSearchQuery = "";
     private View mEmojiTabStripView;
     private LinearLayout mClipboardStripView;
     private HorizontalScrollView mClipboardStripScrollView;
@@ -254,6 +261,7 @@ public final class KeyboardSwitcher {
     private void setMainKeyboardFrame(
             @NonNull final SettingsValues settingsValues,
             @NonNull final KeyboardSwitchState toggleState) {
+        final boolean wasShowingPanel = isShowingEmojiPalettes() || isShowingClipboardHistory();
         final int visibility = isImeSuppressedByHardwareKeyboard(settingsValues, toggleState) ? View.GONE : View.VISIBLE;
         final int stripVisibility = mLatinIME.hasSuggestionStripView()? View.VISIBLE : View.GONE;
         mStripContainer.setVisibility(stripVisibility);
@@ -276,9 +284,16 @@ public final class KeyboardSwitcher {
             mIosEmojiSearchBar.setVisibility(mIosEmojiSearchActive ? View.VISIBLE : View.GONE);
             if (mIosEmojiSearchActive) mStripContainer.setVisibility(View.GONE);
         }
+        if (mClipboardSearchBar != null) {
+            mClipboardSearchBar.setVisibility(mClipboardSearchActive ? View.VISIBLE : View.GONE);
+            if (mClipboardSearchActive) mStripContainer.setVisibility(View.GONE);
+        }
+        if (wasShowingPanel) animateAlphabetFadeIn(mKeyboardViewWrapper);
+        updateNovaToolbarPanel();
     }
 
     public void startIosEmojiSearch() {
+        stopClipboardSearch(false);
         if (mIosEmojiSearchBar == null) {
             mIosEmojiSearchBar = mEmojiPalettesView.createIosSearchBar(() -> stopIosEmojiSearch(true));
             final ViewGroup frame = (ViewGroup) mStripContainer.getParent();
@@ -336,6 +351,70 @@ public final class KeyboardSwitcher {
 
     public int getIosEmojiSearchBarHeight() {
         return mIosEmojiSearchBar != null && mIosEmojiSearchBar.getVisibility() == View.VISIBLE ? mIosEmojiSearchBar.getHeight() : 0;
+    }
+
+    public void startClipboardSearch() {
+        if (mClipboardHistoryView == null || mStripContainer == null) return;
+        if (mIosEmojiSearchActive) stopIosEmojiSearch(false);
+        if (mClipboardSearchBar == null) {
+            mClipboardSearchBar = mClipboardHistoryView.createClipboardSearchBar(() -> stopClipboardSearch(true));
+            final ViewGroup frame = (ViewGroup) mStripContainer.getParent();
+            frame.addView(mClipboardSearchBar, frame.indexOfChild(mStripContainer) + 1,
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, mClipboardSearchBar.getTotalHeight()));
+        }
+        mClipboardSearchActive = true;
+        mClipboardSearchQuery = "";
+        showClipboardQuery();
+        mLatinIME.mKeyboardActionListener.onCodeInput(KeyCode.ALPHA, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+    }
+
+    /** ends clipboard search; [backToClipboard] shows the clipboard panel again (✕, Enter) */
+    public void stopClipboardSearch(final boolean backToClipboard) {
+        if (!mClipboardSearchActive) return;
+        mClipboardSearchActive = false;
+        mClipboardSearchQuery = "";
+        if (mClipboardSearchBar != null) mClipboardSearchBar.setVisibility(View.GONE);
+        if (mStripContainer != null) {
+            mStripContainer.setVisibility(mLatinIME != null && mLatinIME.hasSuggestionStripView() ? View.VISIBLE : View.GONE);
+            if (mIosEmojiSearchActive) mStripContainer.setVisibility(View.GONE);
+        }
+        reapplyIosStripHeight();
+        if (backToClipboard) setClipboardKeyboard();
+        updateNovaToolbarPanel();
+    }
+
+    public boolean isClipboardSearchActive() {
+        return mClipboardSearchActive;
+    }
+
+    /** @return true when the input was used by clipboard search and must not reach the app */
+    public boolean handleClipboardSearchInput(final int codePoint, final int keyCode, @Nullable final String text) {
+        if (!mClipboardSearchActive) return false;
+        final IosEmojiQuery.Result result = text != null
+                ? IosEmojiQuery.INSTANCE.onText(mClipboardSearchQuery, text)
+                : IosEmojiQuery.INSTANCE.onCode(mClipboardSearchQuery, codePoint, keyCode);
+        if (result instanceof IosEmojiQuery.Result.Edit edit) {
+            mClipboardSearchQuery = edit.getQuery();
+            showClipboardQuery();
+            return true;
+        }
+        if (result == IosEmojiQuery.Result.Exit.INSTANCE) {
+            stopClipboardSearch(true);
+            return true;
+        }
+        if (result == IosEmojiQuery.Result.ExitAndPassThrough.INSTANCE) stopClipboardSearch(false);
+        return false;
+    }
+
+    private void showClipboardQuery() {
+        if (mClipboardSearchBar == null) return;
+        final java.util.List<ClipboardHistoryEntry> results = mLatinIME.getClipboardHistoryManager()
+                .searchHistoryEntries(mClipboardSearchQuery, 40);
+        mClipboardSearchBar.show(mClipboardSearchQuery, results);
+    }
+
+    public int getClipboardSearchBarHeight() {
+        return mClipboardSearchBar != null && mClipboardSearchBar.getVisibility() == View.VISIBLE ? mClipboardSearchBar.getHeight() : 0;
     }
 
     public void toggleLayout(@NonNull LayoutDirective.Utility layout, int autoCapsFlags, @Nullable RecapitalizeMode recapitalizeMode) {
@@ -583,6 +662,57 @@ public final class KeyboardSwitcher {
         return mKeyboardViewWrapper;
     }
 
+    /** Bottom-gravity panel holding toolbar, suggestion strip, keys and bottom bar. */
+    public View getMainKeyboardFrame() {
+        return mMainKeyboardFrame;
+    }
+
+    /** Keeps the toolbar's active highlight in sync with the visible keyboard panel. */
+    private void updateNovaToolbarPanel() {
+        if (mNovaToolbar == null || mNovaToolbar.getVisibility() != View.VISIBLE) return;
+        if (isShowingEmojiPalettes()) {
+            mNovaToolbar.setActivePanel(NovaToolbarView.Panel.EMOJI);
+        } else if (isShowingClipboardHistory() || mClipboardSearchActive) {
+            mNovaToolbar.setActivePanel(NovaToolbarView.Panel.CLIPBOARD);
+        } else {
+            mNovaToolbar.setActivePanel(NovaToolbarView.Panel.ALPHABET);
+        }
+    }
+
+    /**
+     * Lightweight panel enter transition (fade + tiny slide). It only changes render properties and
+     * never intercepts or delays touch input; duration is 0 when reduced motion is requested.
+     */
+    private void animatePanelIn(@Nullable View view) {
+        if (view == null || mThemeContext == null) return;
+        final long duration = SettingsKt.novaAnimationDuration(mThemeContext, 170L);
+        if (duration <= 0L || SettingsKt.isReducedMotion(mThemeContext)) {
+            view.animate().cancel();
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
+            return;
+        }
+        view.animate().cancel();
+        view.setAlpha(0.15f);
+        view.setTranslationY(6f * mThemeContext.getResources().getDisplayMetrics().density);
+        view.animate().alpha(1f).translationY(0f).setDuration(duration)
+                .setInterpolator(new DecelerateInterpolator()).start();
+    }
+
+    private void animateAlphabetFadeIn(@Nullable View view) {
+        if (view == null || mThemeContext == null) return;
+        final long duration = SettingsKt.novaAnimationDuration(mThemeContext, 150L);
+        if (duration <= 0L || SettingsKt.isReducedMotion(mThemeContext)) {
+            view.animate().cancel();
+            view.setAlpha(1f);
+            return;
+        }
+        view.animate().cancel();
+        view.setAlpha(0.2f);
+        view.animate().alpha(1f).setDuration(duration)
+                .setInterpolator(new DecelerateInterpolator()).start();
+    }
+
     // iOS: the suggestion bar keeps its full height while predictive text is on, and is hidden when it is off
     private void setupIosStripHeight() {
         mIosStripHeight = null;
@@ -666,6 +796,9 @@ public final class KeyboardSwitcher {
 
         updateKeyboardThemeAndContextThemeWrapper(displayContext, KeyboardTheme.getKeyboardTheme(displayContext));
         mCurrentInputView = (InputView)LayoutInflater.from(mThemeContext).inflate(R.layout.input_view, null);
+        mClipboardSearchBar = null;
+        mClipboardSearchActive = false;
+        mClipboardSearchQuery = "";
         mMainKeyboardFrame = mCurrentInputView.findViewById(R.id.main_keyboard_frame);
         mEmojiPalettesView = mCurrentInputView.findViewById(R.id.emoji_palettes_view);
         mClipboardHistoryView = mCurrentInputView.findViewById(R.id.clipboard_history_view);
@@ -705,7 +838,8 @@ public final class KeyboardSwitcher {
                     () -> { setEmojiKeyboard(); return kotlin.Unit.INSTANCE; },
                     () -> { resetKeyboardStateToAlphabet(); return kotlin.Unit.INSTANCE; },
                     () -> { openSettings(); return kotlin.Unit.INSTANCE; },
-                    () -> { mLatinIME.showInputPickerDialog(); return kotlin.Unit.INSTANCE; }
+                    () -> { mLatinIME.showInputPickerDialog(); return kotlin.Unit.INSTANCE; },
+                    () -> { Settings.getInstance().toggleAutoCorrect(); return kotlin.Unit.INSTANCE; }
             );
             updateNovaToolbar();
         } else if (mNovaToolbar != null) {
@@ -765,6 +899,7 @@ public final class KeyboardSwitcher {
                     mLatinIME.switchToSubtype(nextSubtype);
                     return kotlin.Unit.INSTANCE;
                 });
+        updateNovaToolbarPanel();
     }
 
     private static String novaLanguageLabel(InputMethodSubtype subtype) {
@@ -829,6 +964,8 @@ public final class KeyboardSwitcher {
             if (DEBUG_ACTION) {
                 Log.d(TAG, "setEmojiKeyboard");
             }
+            if (mIosEmojiSearchActive) stopIosEmojiSearch(false);
+            stopClipboardSearch(false);
             mMainKeyboardFrame.setVisibility(View.VISIBLE);
             // The visibility of {@link #mKeyboardView} must be aligned with {@link #MainKeyboardFrame}.
             // @see #getVisibleKeyboardView() and
@@ -845,6 +982,8 @@ public final class KeyboardSwitcher {
             mEmojiPalettesView.startEmojiPalettes(mKeyboardView.getKeyVisualAttribute(),
                 mLatinIME.getCurrentInputEditorInfo(), mLatinIME.mKeyboardActionListener);
             mEmojiPalettesView.setVisibility(View.VISIBLE);
+            animatePanelIn(mEmojiPalettesView);
+            updateNovaToolbarPanel();
         }
 
         @Override
@@ -852,6 +991,8 @@ public final class KeyboardSwitcher {
             if (DEBUG_ACTION) {
                 Log.d(TAG, "setClipboardKeyboard");
             }
+            if (mIosEmojiSearchActive) stopIosEmojiSearch(false);
+            stopClipboardSearch(false);
             mMainKeyboardFrame.setVisibility(View.VISIBLE);
             // The visibility of {@link #mKeyboardView} must be aligned with {@link #MainKeyboardFrame}.
             // @see #getVisibleKeyboardView() and
@@ -867,6 +1008,8 @@ public final class KeyboardSwitcher {
             mClipboardHistoryView.startClipboardHistory(mLatinIME.getClipboardHistoryManager(), mKeyboardView.getKeyVisualAttribute(),
                 mLatinIME.getCurrentInputEditorInfo(), mLatinIME.mKeyboardActionListener);
             mClipboardHistoryView.setVisibility(View.VISIBLE);
+            animatePanelIn(mClipboardHistoryView);
+            updateNovaToolbarPanel();
         }
 
         @Override

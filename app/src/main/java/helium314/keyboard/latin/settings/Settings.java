@@ -96,6 +96,8 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_SHOW_EMOJI_DESCRIPTIONS = "show_emoji_descriptions";
     public static final String PREF_POPUP_ON = "popup_on";
     public static final String PREF_AUTO_CORRECTION = "auto_correction";
+    /** Local frequency map of picked emojis, used by the Frequently Used emoji section. */
+    public static final String PREF_EMOJI_FREQUENCIES = "emoji_frequencies";
     public static final String PREF_MORE_AUTO_CORRECTION = "more_auto_correction";
     public static final String PREF_AUTO_CORRECT_CONFIDENCE = "auto_correct_confidence";
     public static final String PREF_AUTOCORRECT_SHORTCUTS = "autocorrect_shortcuts";
@@ -244,7 +246,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     private static boolean reloadOnChanged(String key) {
         return switch (key) {
             case PREF_LAST_SHOWN_EMOJI_CATEGORY_PAGE_ID, PREF_LAST_SHOWN_EMOJI_CATEGORY_ID, PREF_RECENT_EMOJIS,
-                 PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG, PREF_SELECTED_SUBTYPE -> false;
+                 PREF_EMOJI_FREQUENCIES, PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG, PREF_SELECTED_SUBTYPE -> false;
             default -> !key.startsWith(PREF_SAVED_APP_SUBTYPE_PREFIX) && !key.startsWith("floating_pos");
         };
     }
@@ -346,9 +348,22 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
                 && AudioAndHapticFeedbackManager.getInstance().hasVibrator();
     }
 
-    public void toggleAutoCorrect() {
+    /**
+     * Flips the user Auto-correct switch and refreshes {@link SettingsValues} immediately, so the next
+     * keystroke already uses the new correction threshold (off = no automatic replacement; suggestions
+     * stay controlled independently by {@link #PREF_SHOW_SUGGESTIONS}).
+     * @return the new Auto-correct state (true = ON)
+     */
+    public boolean toggleAutoCorrect() {
         final boolean oldValue = mPrefs.getBoolean(PREF_AUTO_CORRECTION, Defaults.PREF_AUTO_CORRECTION);
-        mPrefs.edit().putBoolean(Settings.PREF_AUTO_CORRECTION, !oldValue).apply();
+        final boolean newValue = !oldValue;
+        // apply() updates the in-memory prefs synchronously; reload the derived values now instead of
+        // waiting for the async preference listener, so rapid typing/toggling never sees stale settings.
+        mPrefs.edit().putBoolean(Settings.PREF_AUTO_CORRECTION, newValue).apply();
+        if (mSettingsValues != null && mContext != null) {
+            loadSettings(mContext, mSettingsValues.mLocale, mSettingsValues.mInputAttributes);
+        }
+        return newValue;
     }
 
     public static boolean readGestureDynamicPreviewEnabled(final SharedPreferences prefs) {

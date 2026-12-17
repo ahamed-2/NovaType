@@ -98,10 +98,18 @@ public final class ResourceUtils {
         return landscape ? 5f : 10f;
     }
 
-    /** iOS sizes are for a 402pt wide iPhone; narrower phones get proportionally smaller keys and gaps, as on iOS */
+    /**
+     * iOS sizes are for a 402pt wide iPhone; narrower phones get proportionally smaller keys and gaps, as on iOS.
+     * Keep a floor so foldable cover screens and very narrow devices do not collapse keys to unusable sizes.
+     */
+    public static final float IOS_MIN_WIDTH_SCALE = 0.72f;
+
     public static float iosWidthScale(final DisplayMetrics dm) {
-        return Math.min(1f, dm.widthPixels / dm.density / 402f);
+        return Math.max(IOS_MIN_WIDTH_SCALE, Math.min(1f, dm.widthPixels / dm.density / 402f));
     }
+
+    /** Conservative iOS minimum height (dp) so short/narrow windows never squeeze the key rows into slivers. */
+    public static final float IOS_MIN_HEIGHT_DP = 120f;
 
     /** Figma: 8pt panel padding, plus 8pt above the key rows when no suggestion bar sits there */
     public static float iosTopPaddingDp(final boolean stripHidden, final boolean landscape) {
@@ -124,8 +132,11 @@ public final class ResourceUtils {
             minKeyboardHeight = -res.getFraction(
                     R.fraction.config_min_keyboard_height, dm.widthPixels, dm.widthPixels);
         }
-        // iOS: the design height is already finger-sized, only cap it (landscape)
-        if (isIos) return (int) Math.min(keyboardHeight, maxKeyboardHeight);
+        // iOS: the design height is already finger-sized; cap it and keep a small floor for tiny windows.
+        if (isIos) {
+            final float minIosHeight = Math.min(IOS_MIN_HEIGHT_DP * dm.density, maxKeyboardHeight);
+            return (int) Math.max(minIosHeight, Math.min(keyboardHeight, maxKeyboardHeight));
+        }
         // Keyboard height will not exceed maxKeyboardHeight and will not be less than
         // minKeyboardHeight.
         return (int)Math.max(Math.min(keyboardHeight, maxKeyboardHeight), minKeyboardHeight);

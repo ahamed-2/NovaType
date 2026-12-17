@@ -40,7 +40,31 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:maxLines="4"/>
+            android:maxLines="5"/>
+        <TextView
+            android:id="@+id/clipboard_entry_expand"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="2dp"
+            android:paddingEnd="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/clipboard_entry_delete"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="4dp"
+        android:background="@android:color/transparent"
+        android:padding="9dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_bin"
+        android:contentDescription="@string/clipboard_entry_delete" />
 
 </LinearLayout>

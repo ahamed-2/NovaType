@@ -68,8 +68,12 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
 
     /** iOS: one keyboard per section, keys of merged categories one after another */
     fun getIosSectionKeyboard(section: IosEmojiLayout.Section): DynamicGridKeyboard {
+        when (section.kind) {
+            IosEmojiLayout.Kind.RECENTS -> return getKeyboard(Category.RECENTS, 0)
+            IosEmojiLayout.Kind.FREQUENT -> return getFrequentKeyboard()
+            IosEmojiLayout.Kind.CATEGORIES -> Unit
+        }
         val first = section.categories.first()
-        if (first == Category.RECENTS) return getKeyboard(Category.RECENTS, 0)
         synchronized(categoryKeyboardMap) {
             val mapKey = getCategoryKeyboardMapKey(first, 0)
             categoryKeyboardMap[mapKey]?.let { return it }
@@ -83,6 +87,48 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
             }
             categoryKeyboardMap[mapKey] = kbd
             return kbd
+        }
+    }
+
+    /** All emoji keys of the category layouts, used to resolve recents/frequent keys before pages load. */
+    private val allEmojiKeys by lazy {
+        Category.entries.asSequence()
+            .filter { it != Category.RECENTS && it != Category.EMOTICONS }
+            .filter { it != Category.FLAGS || canShowFlagEmoji() }
+            .flatMap { layoutSet.getKeyboard(it.element).sortedKeys.asSequence() }
+            .toList()
+    }
+
+    /** iOS: keyboard of the Frequently Used section, ordered by local pick counts. */
+    fun getFrequentKeyboard(): DynamicGridKeyboard {
+        val mapKey = getCategoryKeyboardMapKey(Category.RECENTS, IOS_FREQUENT_CACHE_ID)
+        synchronized(categoryKeyboardMap) {
+            categoryKeyboardMap[mapKey]?.let { return it }
+            val (columnStep, rowStep) = iosCell!!
+            val kbd = DynamicGridKeyboard.ofIosColumns(prefs, layoutSet.getKeyboard(KeyboardElement.EMOJI_RECENTS),
+                true, columnStep, rowStep, iosRows, IOS_FREQUENT_KEY_COUNT)
+            categoryKeyboardMap[mapKey] = kbd
+            kbd.loadFrequentKeys(categoryKeyboardMap.values, allEmojiKeys)
+            return kbd
+        }
+    }
+
+    /** iOS: rebuilds the Frequently Used keyboard from the current local frequency counts. */
+    fun reloadFrequent() {
+        val mapKey = getCategoryKeyboardMapKey(Category.RECENTS, IOS_FREQUENT_CACHE_ID)
+        synchronized(categoryKeyboardMap) {
+            val kbd = categoryKeyboardMap[mapKey] ?: return
+            kbd.removeAllKeys()
+            kbd.loadFrequentKeys(categoryKeyboardMap.values, allEmojiKeys)
+        }
+    }
+
+    /** True when the iOS section currently resolves to at least one usable emoji key. */
+    fun hasKeys(section: IosEmojiLayout.Section): Boolean = when (section.kind) {
+        IosEmojiLayout.Kind.RECENTS -> getKeyboard(Category.RECENTS, 0).sortedKeys.isNotEmpty()
+        IosEmojiLayout.Kind.FREQUENT -> getFrequentKeyboard().sortedKeys.isNotEmpty()
+        IosEmojiLayout.Kind.CATEGORIES -> section.categories.any {
+            layoutSet.getKeyboard(it.element).sortedKeys.isNotEmpty()
         }
     }
 
@@ -220,6 +266,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
 
         private const val MAX_LINE_COUNT_PER_PAGE = 3
         private const val IOS_RECENTS_KEY_COUNT = 30
+        private const val IOS_FREQUENT_KEY_COUNT = 60
+        private const val IOS_FREQUENT_CACHE_ID = 1
 
         private fun getCategoryKeyboardMapKey(category: Category, id: Int) =
             ((category.ordinal.toLong()) shl Integer.SIZE) or id.toLong()

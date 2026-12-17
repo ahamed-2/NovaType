@@ -149,16 +149,16 @@ class ClipboardDao private constructor(private val db: Database) {
 
     fun getAt(index: Int) = cache[index]
 
-    fun get(id: Long) = cache.first { it.id == id }
+    fun get(id: Long): ClipboardHistoryEntry? = synchronized(this) { cache.firstOrNull { it.id == id } }
 
-    fun getAll(): List<ClipboardHistoryEntry> = cache
+    fun getAll(): List<ClipboardHistoryEntry> = synchronized(this) { cache.toList() }
 
     fun count() = cache.size
 
     fun sort() = cache.sort()
 
     fun togglePinned(id: Long) = synchronized(this) {
-        val entry = cache.first { it.id == id }
+        val entry = cache.firstOrNull { it.id == id } ?: return@synchronized
         entry.isPinned = !entry.isPinned
         entry.timeStamp = System.currentTimeMillis()
         if (listener != null) {
@@ -177,7 +177,15 @@ class ClipboardDao private constructor(private val db: Database) {
 
     // RecyclerView initiates this, so we don't call listener (or we'll get an IndexOutOfRangeException from RecyclerView)
     fun deleteClipAt(index: Int) {
-        delete(listOf(cache[index]))
+        val entry = cache.getOrNull(index) ?: return
+        delete(listOf(entry))
+    }
+
+    /** Deletes one entry by id. The UI initiating the delete is responsible for notifying its adapter. */
+    fun deleteClipById(id: Long): Boolean = synchronized(this) {
+        val entry = cache.firstOrNull { it.id == id } ?: return@synchronized false
+        delete(listOf(entry))
+        true
     }
 
     private fun delete(entries: List<ClipboardHistoryEntry>) = synchronized(this) {
@@ -213,11 +221,14 @@ class ClipboardDao private constructor(private val db: Database) {
         listener?.onClipsRemoved(indicesToRemove[0], indicesToRemove.size)
     }
 
-    fun clear() {
-        if (count() == 0) return
+    fun clear(): Unit = synchronized(this) {
+        val oldCount = cache.size
+        if (oldCount == 0) return@synchronized
+        val files = cache.mapNotNull { it.filename }
         cache.clear()
-        listener?.onClipsRemoved(0, count())
         db.writableDatabase.delete(TABLE, null, null)
+        files.forEach { File(clipFilesDir, it).delete() }
+        listener?.onClipsRemoved(0, oldCount)
     }
 
     fun cleanupFiles(prefs: SharedPreferences) {

@@ -4,11 +4,13 @@ package helium314.keyboard.keyboard.clipboard
 
 import android.annotation.SuppressLint
 import android.graphics.Typeface
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -31,6 +33,9 @@ class ClipboardAdapter(
     var itemTextColor = 0
     var itemTextSize = 0f
 
+    /** Ids of entries whose complete text is currently expanded. */
+    val expandedIds = mutableSetOf<Long>()
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.clipboard_entry_key, parent, false)
@@ -38,10 +43,11 @@ class ClipboardAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.setContent(getItem(position))
+        holder.setContent(getItemAt(position))
     }
 
-    private fun getItem(position: Int) = clipboardHistoryManager?.getHistoryEntry(position)
+    fun getItemAt(position: Int): ClipboardHistoryEntry? =
+        if (position in 0 until itemCount) clipboardHistoryManager?.getHistoryEntry(position) else null
 
     override fun getItemCount() = clipboardHistoryManager?.getHistorySize() ?: 0
 
@@ -52,6 +58,9 @@ class ClipboardAdapter(
         private val pinnedIconView: ImageView
         private val contentTextView: TextView
         private val contentImageView: ImageView
+        private val expandView: TextView
+        private val deleteButton: ImageButton
+        private var boundEntry: ClipboardHistoryEntry? = null
 
         init {
             view.apply {
@@ -72,22 +81,72 @@ class ClipboardAdapter(
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, itemTextSize)
             }
             contentImageView = view.findViewById(R.id.clipboard_entry_image_content)
+            expandView = view.findViewById<TextView>(R.id.clipboard_entry_expand).apply {
+                setTextColor(withAlpha(itemTextColor, 0xB8))
+                setOnClickListener { toggleExpanded() }
+            }
+            deleteButton = view.findViewById<ImageButton>(R.id.clipboard_entry_delete).apply {
+                setColorFilter(withAlpha(itemTextColor, 0x99))
+                setOnClickListener { deleteBoundEntry() }
+            }
             clipboardLayoutParams.setItemProperties(view)
             val colors = Settings.getValues().mColors
             colors.setColor(pinnedIconView, ColorType.CLIPBOARD_PIN)
         }
 
         fun setContent(historyEntry: ClipboardHistoryEntry?) {
-            if (historyEntry == null) return
+            boundEntry = historyEntry
+            if (historyEntry == null) {
+                itemView.tag = null
+                return
+            }
             itemView.tag = historyEntry.id
-            if (historyEntry.filename != null) {
+            val isFile = historyEntry.filename != null
+            if (isFile) {
                 historyEntry.setImageAndDescription(contentImageView, contentTextView)
             } else {
-                contentTextView.text = historyEntry.text?.take(1000) // truncate displayed text for performance reasons
+                // Keep the complete text; the collapsed view only limits the displayed lines.
+                contentTextView.text = historyEntry.text.orEmpty()
             }
             pinnedIconView.visibility = if (historyEntry.isPinned) View.VISIBLE else View.GONE
-            contentImageView.visibility = if (historyEntry.filename != null) View.VISIBLE else View.GONE
+            contentImageView.visibility = if (isFile) View.VISIBLE else View.GONE
             contentTextView.visibility = if (contentTextView.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+
+            val text = historyEntry.text
+            val expandable = !isFile && text != null
+                    && (text.contains('\n') || text.length > COLLAPSED_MAX_CHARS)
+            if (expandable) {
+                val expanded = historyEntry.id in expandedIds
+                contentTextView.maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_MAX_LINES
+                contentTextView.ellipsize = if (expanded) null else TextUtils.TruncateAt.END
+                expandView.visibility = View.VISIBLE
+                expandView.setText(if (expanded) R.string.clipboard_entry_show_less
+                        else R.string.clipboard_entry_show_more)
+            } else {
+                contentTextView.maxLines = COLLAPSED_MAX_LINES
+                contentTextView.ellipsize = TextUtils.TruncateAt.END
+                expandView.visibility = View.GONE
+            }
+        }
+
+        private fun toggleExpanded() {
+            val entry = boundEntry ?: return
+            if (!expandedIds.remove(entry.id)) expandedIds.add(entry.id)
+            val pos = bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos) else setContent(entry)
+        }
+
+        private fun deleteBoundEntry() {
+            val entry = boundEntry ?: return
+            val pos = bindingAdapterPosition
+            val removed = clipboardHistoryManager?.removeEntryById(entry.id) == true
+            if (removed) {
+                expandedIds.remove(entry.id)
+                boundEntry = null
+                if (pos != RecyclerView.NO_POSITION) notifyItemRemoved(pos)
+            } else if (pos != RecyclerView.NO_POSITION) {
+                notifyItemChanged(pos)
+            }
         }
 
         @SuppressLint("ClickableViewAccessibility")
@@ -106,5 +165,12 @@ class ClipboardAdapter(
             clipboardHistoryManager?.toggleClipPinned(view.tag as Long)
             return true
         }
+    }
+
+    private fun withAlpha(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
+
+    private companion object {
+        const val COLLAPSED_MAX_LINES = 5
+        const val COLLAPSED_MAX_CHARS = 160
     }
 }

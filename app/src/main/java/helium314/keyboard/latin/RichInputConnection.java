@@ -787,7 +787,15 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         }
         if (text == null || text.length() == 0) return;
         final ClipboardManager cm = (ClipboardManager) mParent.getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("copied text", text));
+        try {
+            cm.setPrimaryClip(ClipData.newPlainText("copied text", text));
+        } catch (Exception e) {
+            // ClipboardManager/binder has platform size limits; report failure instead of crashing.
+            Log.w(TAG, "Could not set primary clip", e);
+            KeyboardSwitcher.getInstance().showToast(
+                    mParent.getString(R.string.toast_msg_clipboard_copy_failed), true);
+            return;
+        }
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
             KeyboardSwitcher.getInstance().showToast(mParent.getString(R.string.toast_msg_clipboard_copy), true);
         }

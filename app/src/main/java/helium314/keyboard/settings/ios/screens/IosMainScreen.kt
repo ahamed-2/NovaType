@@ -157,5 +157,10 @@ fun IosMainScreen(needsEnabling: Boolean, onEnable: () -> Unit, navigate: (Strin
 }
 
 private fun switchRow(item: IosSwitchItem): @Composable () -> Unit = {
-    IosSwitchRow(stringResource(item.title), item.key, item.default, if (item.reloadsKeyboard) { _ -> iosReloadKeyboard() } else null)
+    IosSwitchRow(
+        stringResource(item.title),
+        item.key,
+        item.default,
+        onChange = if (item.reloadsKeyboard) { _ -> iosReloadKeyboard() } else null,
+    )
 }
