@@ -4,23 +4,29 @@ package helium314.keyboard.keyboard.emoji
 import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.ios.IosEmojiLayout
+import helium314.keyboard.latin.settings.isReducedMotion
 import helium314.keyboard.latin.utils.ResourceUtils
+import kotlin.math.hypot
 
 /**
  * iOS emoji grid: all sections side by side in one horizontal list, keys in 5-row columns,
  * the title of the section at the left edge sticks there until the next section pushes it out.
+ * Recently Used and Frequently Used appear dynamically when they contain keys.
  */
 internal class IosEmojiPalette(
     host: ViewGroup,
@@ -30,10 +36,12 @@ internal class IosEmojiPalette(
     private val titleColor: Int,
     fieldColor: Int,
     private val onSectionChanged: (Int) -> Unit,
+    private val onSectionsChanged: (List<IosEmojiLayout.Section>) -> Unit,
     private val onRecentsHidden: () -> Unit,
     onSearch: () -> Unit,
 ) {
     private val res = host.resources
+    private val context = host.context
     private val dp = res.displayMetrics.density * ResourceUtils.iosWidthScale(res.displayMetrics)
     private val topPadding = (6 * dp).toInt()
     private val titleHeight = (20 * dp).toInt()
@@ -76,6 +84,8 @@ internal class IosEmojiPalette(
     var sections: List<IosEmojiLayout.Section> = emptyList()
         private set
     private var currentSection = -1
+    /** non-negative while a smooth programmatic section scroll is running */
+    private var pendingScrollTarget = -1
 
     val recyclerView = RecyclerView(host.context).apply {
         layoutManager = LinearLayoutManager(host.context, LinearLayoutManager.HORIZONTAL, false)
@@ -85,6 +95,12 @@ internal class IosEmojiPalette(
         adapter = SectionAdapter()
         addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = updateTitlesAndSection()
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_IDLE && pendingScrollTarget >= 0) {
+                    pendingScrollTarget = -1
+                    updateTitlesAndSection()
+                }
+            }
         })
         addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateTitlesAndSection() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, gridHeight)
@@ -95,31 +111,94 @@ internal class IosEmojiPalette(
         emojiCategory.iosRows = rows
     }
 
-    /** rebuilds the list (recents may have become non-empty) and goes back to the first section */
+    /** Rebuilds the visible section list (history sections may appear/disappear) and goes back to the first section. */
     fun start() {
-        val recentsEmpty = emojiCategory.getKeyboard(EmojiCategory.Category.RECENTS, 0).sortedKeys.isEmpty()
-        sections = emojiCategory.iosSections.filter { !(recentsEmpty && it.categories.first() == EmojiCategory.Category.RECENTS) }
+        emojiCategory.reloadFrequent()
+        sections = emojiCategory.iosSections.filter { emojiCategory.hasKeys(it) }
+        onSectionsChanged(sections)
         @Suppress("NotifyDataSetChanged")
         recyclerView.adapter!!.notifyDataSetChanged()
+        pendingScrollTarget = -1
         recyclerView.scrollToPosition(0)
         currentSection = -1
         setCurrent(0)
     }
 
-    fun scrollToSection(index: Int) {
-        (recyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(index, if (index > 0) -sectionGap else 0)
-        setCurrent(index)
+    /** True while the currently visible section is the Recently Used section (not Frequently Used). */
+    fun isOnRecentsSection(): Boolean =
+        sections.getOrNull(currentSection)?.kind == IosEmojiLayout.Kind.RECENTS
+
+    /**
+     * Refreshes recents/frequent contents and visibility after an emoji was picked or removed.
+     * Posted to the RecyclerView so adapter notifications never happen in the middle of a touch or scroll.
+     */
+    fun refreshHistorySections() {
+        recyclerView.post {
+            val adapter = recyclerView.adapter ?: return@post
+            val oldSections = sections
+            val oldCurrent = oldSections.getOrNull(currentSection)
+            val newSections = emojiCategory.iosSections.filter { emojiCategory.hasKeys(it) }
+            if (newSections == oldSections) {
+                oldSections.indices.forEach { i ->
+                    if (oldSections[i].kind != IosEmojiLayout.Kind.CATEGORIES) adapter.notifyItemChanged(i)
+                }
+                return@post
+            }
+            sections = newSections
+            @Suppress("NotifyDataSetChanged")
+            adapter.notifyDataSetChanged()
+            onSectionsChanged(newSections)
+            val preserved = oldCurrent?.let { newSections.indexOf(it) } ?: -1
+            val newIndex = when {
+                preserved >= 0 -> preserved
+                newSections.isNotEmpty() -> 0
+                else -> -1
+            }
+            if (newIndex < 0) return@post
+            pendingScrollTarget = -1
+            (recyclerView.layoutManager as? LinearLayoutManager)
+                ?.scrollToPositionWithOffset(newIndex, if (newIndex > 0) -sectionGap else 0)
+            currentSection = -1
+            setCurrent(newIndex)
+        }
     }
 
-    fun notifySectionChanged(category: EmojiCategory.Category) {
-        val i = sections.indexOfFirst { category in it.categories }
-        if (i < 0) return
-        // may be called from a detach callback in the middle of a scroll, when the adapter must not be notified yet
-        recyclerView.post { recyclerView.adapter!!.notifyItemChanged(i) }
+    fun scrollToSection(index: Int) {
+        if (index !in sections.indices) return
+        val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
+        setCurrent(index)
+        if (isReducedMotion(context) || !recyclerView.isLaidOut) {
+            pendingScrollTarget = -1
+            lm.scrollToPositionWithOffset(index, if (index > 0) -sectionGap else 0)
+            return
+        }
+        pendingScrollTarget = index
+        recyclerView.stopScroll()
+        val smoothScroller = object : LinearSmoothScroller(recyclerView.context) {
+            override fun calculateSpeedPerPixel(displayMetrics: DisplayMetrics): Float =
+                150f / displayMetrics.densityDpi
+
+            override fun onTargetFound(
+                targetView: View,
+                state: RecyclerView.State,
+                action: RecyclerView.SmoothScroller.Action,
+            ) {
+                val dx = targetView.left - recyclerView.paddingLeft
+                val dy = targetView.top - recyclerView.paddingTop
+                val distance = hypot(dx.toFloat(), dy.toFloat()).toInt()
+                val duration = calculateTimeForDeceleration(distance)
+                if (duration > 0) {
+                    action.update(-dx, -dy, duration, DecelerateInterpolator())
+                }
+            }
+        }
+        smoothScroller.targetPosition = index
+        lm.startSmoothScroll(smoothScroller)
     }
 
     private fun setCurrent(index: Int) {
-        if (index == currentSection || index !in sections.indices) return
+        if (index !in sections.indices) return
+        if (index == currentSection) return
         currentSection = index
         emojiCategory.currentCategory = sections[index].categories.first()
         onSectionChanged(index)
@@ -138,6 +217,7 @@ internal class IosEmojiPalette(
             lefts[i] = child.left
             rights[i] = child.right
         }
+        if (pendingScrollTarget >= 0) return
         val visible = IosEmojiLayout.currentSection(lefts, rights, recyclerView.paddingLeft + columnStep / 2)
         setCurrent(lm.getPosition(recyclerView.getChildAt(visible)))
     }
@@ -179,7 +259,7 @@ internal class IosEmojiPalette(
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val section = sections[position]
-            holder.isRecents = section.categories.first() == EmojiCategory.Category.RECENTS
+            holder.isRecents = section.kind == IosEmojiLayout.Kind.RECENTS
             holder.title.text = holder.title.context.getString(section.title).uppercase(res.configuration.locales[0])
             holder.title.translationX = 0f
             holder.keyboardView.setKeyboard(emojiCategory.getIosSectionKeyboard(section))

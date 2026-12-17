@@ -50,6 +50,7 @@ import helium314.keyboard.latin.ios.IosTrackpad;
 import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.latin.settings.Defaults;
 import helium314.keyboard.latin.settings.Settings;
+import helium314.keyboard.latin.settings.SettingsKt;
 import helium314.keyboard.latin.suggestions.MoreSuggestions;
 import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
 import helium314.keyboard.latin.utils.ColorUtilKt;
@@ -191,7 +192,6 @@ public class KeyboardView extends View {
         keyAttr.recycle();
 
         mPaint.setAntiAlias(true);
-        setFitsSystemWindows(true);
         mDensity = getResources().getDisplayMetrics().density;
         readNovaGlassPreferences();
     }
@@ -217,8 +217,8 @@ public class KeyboardView extends View {
                 Defaults.PREF_NOVA_GLASS_RIPPLE);
         mReflections = prefs.getBoolean(Settings.PREF_NOVA_REFLECTIONS,
                 Defaults.PREF_NOVA_REFLECTIONS);
-        mReducedMotion = prefs.getBoolean(Settings.PREF_NOVA_REDUCED_MOTION,
-                Defaults.PREF_NOVA_REDUCED_MOTION);
+        // Honour both the NovaType switch and the system animator duration scale.
+        mReducedMotion = SettingsKt.isReducedMotion(getContext());
     }
 
     private static float clamp(final float value, final float min, final float max) {
@@ -531,6 +531,14 @@ public class KeyboardView extends View {
                     novaAlpha(dark ? 0.10f : 0.18f, 0xFFFFFF),
                     novaAlpha(0f, 0xFFFFFF), Shader.TileMode.CLAMP));
             canvas.drawRect(0f, 0f, width, height * 0.75f, mGlassPaint);
+
+            // diagonal refraction glint sweeping across the tile
+            final int glintColor = dark ? 0x12FFFFFF : 0x22FFFFFF;
+            mGlassPaint.setShader(new LinearGradient(
+                    width * 0.05f, 0f, width * 0.85f, height,
+                    new int[] { novaAlpha(0f, 0xFFFFFF), glintColor, novaAlpha(0f, 0xFFFFFF) },
+                    new float[] { 0f, 0.42f, 1f }, Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, width, height, mGlassPaint);
             mGlassPaint.setShader(null);
         }
 
@@ -540,6 +548,15 @@ public class KeyboardView extends View {
                 Shader.TileMode.CLAMP));
         canvas.drawRect(0f, height * 0.55f, width, height, mGlassPaint);
         mGlassPaint.setShader(null);
+
+        // inner rim highlight: a bright lip inset inside the tile adds glass depth
+        mGlassBorderPaint.setStyle(Paint.Style.STROKE);
+        mGlassBorderPaint.setStrokeWidth(Math.max(1f, mDensity * 0.7f));
+        mGlassBorderPaint.setColor(novaAlpha(dark ? 0.14f : 0.24f, 0xFFFFFF));
+        final float innerInset = mDensity * 1.4f;
+        canvas.drawRoundRect(innerInset, innerInset, width - innerInset, height - innerInset,
+                Math.max(0f, radius - innerInset), Math.max(0f, radius - innerInset),
+                mGlassBorderPaint);
 
         if (mGlassRipple && pressAmount > 0.01f) {
             final float rippleRadius = Math.max(width, height) * (0.22f + 0.62f * pressAmount);

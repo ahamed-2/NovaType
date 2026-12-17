@@ -23,13 +23,27 @@ class ClipboardHistoryRecyclerView @JvmOverloads constructor(
     private val touchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
         override fun onMove(recyclerView: RecyclerView, viewHolder: ViewHolder, target: ViewHolder) = false
         override fun getSwipeDirs(recyclerView: RecyclerView, viewHolder: ViewHolder): Int {
-            if (historyManager?.canRemove(viewHolder.absoluteAdapterPosition) == false)
-                return 0 // block swipe for pinned items
+            val position = viewHolder.absoluteAdapterPosition
+            if (position == NO_POSITION) return 0
+            val entry = (adapter as? ClipboardAdapter)?.getItemAt(position)
+            if (entry?.isPinned == true) return 0 // block swipe for pinned items
             return super.getSwipeDirs(recyclerView, viewHolder)
         }
         override fun onSwiped(viewHolder: ViewHolder, dir: Int) {
-            historyManager?.removeEntry(viewHolder.absoluteAdapterPosition)
-            adapter?.notifyItemRemoved(viewHolder.absoluteAdapterPosition)
+            val clipboardAdapter = adapter as? ClipboardAdapter ?: return
+            val position = viewHolder.absoluteAdapterPosition
+            if (position == NO_POSITION) return
+            val entry = clipboardAdapter.getItemAt(position)
+            if (entry == null || entry.isPinned) {
+                clipboardAdapter.notifyItemChanged(position)
+                return
+            }
+            if (clipboardAdapter.clipboardHistoryManager?.removeEntryById(entry.id) == true) {
+                clipboardAdapter.expandedIds.remove(entry.id)
+                clipboardAdapter.notifyItemRemoved(position)
+            } else {
+                clipboardAdapter.notifyItemChanged(position)
+            }
         }
     }).attachToRecyclerView(this)
 

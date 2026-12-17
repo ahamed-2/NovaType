@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    NovaType floating Liquid Glass toolbar, above the keys.
+    NovaType compact Liquid Glass toolbar, above the keys.
     The root view draws its own glass capsule; children are ordinary views so touch, focus and accessibility work.
+    Narrow screens progressively drop the wordmark/logo, keeping language, Auto-correct and actions reachable.
 -->
 <helium314.keyboard.keyboard.NovaToolbarView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/nova_toolbar"
@@ -9,17 +10,18 @@
     android:layout_height="@dimen/nova_toolbar_height"
     android:layout_marginStart="6dp"
     android:layout_marginEnd="6dp"
-    android:layout_marginTop="6dp"
+    android:layout_marginTop="4dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="6dp"
-    android:paddingEnd="6dp"
+    android:paddingStart="5dp"
+    android:paddingEnd="5dp"
     android:visibility="gone">
 
     <ImageView
         android:id="@+id/nova_logo"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="1dp"
         android:contentDescription="@string/ios_app_name"
         android:scaleType="centerInside"
         android:src="@drawable/ic_nova_logo" />
@@ -29,98 +31,119 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="6dp"
+        android:layout_marginStart="4dp"
         android:ellipsize="end"
         android:fontFamily="sans-serif-medium"
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="@string/ios_app_name"
         android:textColor="#F2FFFFFF"
-        android:textSize="14sp" />
+        android:textSize="12sp" />
 
     <LinearLayout
         android:id="@+id/nova_language_pills"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
-        android:layout_marginStart="6dp"
+        android:layout_marginStart="4dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
         <TextView
             android:id="@+id/nova_lang_current"
             android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:minWidth="42dp"
+            android:layout_height="32dp"
+            android:minWidth="38dp"
             android:gravity="center"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
             android:background="@drawable/nova_lang_pill_active"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:textColor="#FF06251A"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/nova_lang_alt"
             android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:layout_marginStart="3dp"
-            android:minWidth="34dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="2dp"
+            android:minWidth="30dp"
             android:gravity="center"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
             android:background="@drawable/nova_lang_pill_inactive"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:textColor="#F2FFFFFF"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/nova_autocorrect"
+        android:layout_width="wrap_content"
+        android:layout_height="34dp"
+        android:layout_marginStart="4dp"
+        android:minWidth="54dp"
+        android:paddingStart="7dp"
+        android:paddingEnd="7dp"
+        android:gravity="center"
+        android:background="@drawable/nova_auto_chip_background"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:text="@string/nova_auto_correct_on"
+        android:textColor="#FF06251A"
+        android:textSize="11sp" />
+
     <ImageButton
         android:id="@+id/nova_clipboard"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_marginStart="3dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="2dp"
         android:background="@drawable/nova_icon_background"
         android:contentDescription="@string/clipboard"
-        android:padding="6dp"
+        android:padding="8dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_nova_clipboard" />
 
     <ImageButton
         android:id="@+id/nova_emoji"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_marginStart="3dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="2dp"
         android:background="@drawable/nova_icon_background"
         android:contentDescription="@string/show_emoji_key"
-        android:padding="6dp"
+        android:padding="8dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_ios_emoji" />
 
     <TextView
         android:id="@+id/nova_alphabet"
-        android:layout_width="32dp"
-        android:layout_height="30dp"
-        android:layout_marginStart="3dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="2dp"
         android:background="@drawable/nova_icon_background"
         android:contentDescription="@string/nova_alphabet"
+        android:clickable="true"
+        android:focusable="true"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:includeFontPadding="false"
         android:text="Aa"
         android:textColor="#FFFFFFFF"
-        android:textSize="13sp" />
+        android:textSize="12sp" />
 
     <ImageButton
         android:id="@+id/nova_settings"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_marginStart="3dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="2dp"
         android:background="@drawable/nova_icon_background"
         android:contentDescription="@string/ime_settings"
-        android:padding="6dp"
+        android:padding="8dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_nova_settings" />
 </helium314.keyboard.keyboard.NovaToolbarView>

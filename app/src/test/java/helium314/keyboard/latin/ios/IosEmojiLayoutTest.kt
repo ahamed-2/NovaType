@@ -41,17 +41,34 @@ class IosEmojiLayoutTest {
         assertEquals(
             listOf(
                 listOf(Category.RECENTS),
-                listOf(Category.SMILEYS, Category.PEOPLE),
+                listOf(Category.RECENTS),
+                listOf(Category.SMILEYS),
+                listOf(Category.PEOPLE),
                 listOf(Category.NATURE),
                 listOf(Category.FOOD),
-                listOf(Category.ACTIVITIES),
-                listOf(Category.TRAVEL_PLACES),
+                listOf(Category.TRAVEL_PLACES, Category.ACTIVITIES),
                 listOf(Category.OBJECTS),
                 listOf(Category.SYMBOLS),
                 listOf(Category.FLAGS),
             ),
             IosEmojiLayout.sections(withFlags = true).map { it.categories }
         )
+        assertEquals(
+            listOf(
+                IosEmojiLayout.Kind.RECENTS,
+                IosEmojiLayout.Kind.FREQUENT,
+                IosEmojiLayout.Kind.CATEGORIES,
+                IosEmojiLayout.Kind.CATEGORIES,
+                IosEmojiLayout.Kind.CATEGORIES,
+                IosEmojiLayout.Kind.CATEGORIES,
+                IosEmojiLayout.Kind.CATEGORIES,
+                IosEmojiLayout.Kind.CATEGORIES,
+                IosEmojiLayout.Kind.CATEGORIES,
+                IosEmojiLayout.Kind.CATEGORIES,
+            ),
+            IosEmojiLayout.sections(withFlags = true).map { it.kind }
+        )
+        assertEquals(9, IosEmojiLayout.sections(withFlags = false).size)
         assertEquals(false, IosEmojiLayout.sections(withFlags = false).any { Category.FLAGS in it.categories })
     }
 

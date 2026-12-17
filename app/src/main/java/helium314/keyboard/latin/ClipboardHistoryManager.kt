@@ -37,6 +37,7 @@ import helium314.keyboard.latin.utils.prefs
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class ClipboardHistoryManager(
         private val latinIME: LatinIME
@@ -70,18 +71,33 @@ class ClipboardHistoryManager(
     // todo for later
     //  setting whether to store sensitive clip data?
     //  care about other clip items than first?
+    /** Reads the system clipboard defensively; some releases throw for huge or restricted clips. */
+    private fun safePrimaryClip(): ClipData? = try {
+        clipboardManager.primaryClip
+    } catch (e: Exception) {
+        Log.w(TAG, "could not read primary clip", e)
+        null
+    }
+
+    private fun coerceClipItemToText(item: ClipData.Item): String? = try {
+        item.coerceToText(latinIME)?.toString()
+    } catch (e: Exception) {
+        Log.w(TAG, "could not convert clipboard item to text", e)
+        null
+    }
+
     private fun fetchPrimaryClip() {
         if (tempPrimaryClip) return // avoid updating history
-        val clipData = clipboardManager.primaryClip ?: return
+        val clipData = safePrimaryClip() ?: return
         if (clipData.itemCount == 0) return
         val clipItem = clipData.getItemAt(0) ?: return
         val description = clipData.description ?: return
         val timeStamp = ClipboardManagerCompat.getClipTimestamp(clipData)
 
         if (description.hasMimeType("text/*")) {
-            val content = clipItem.coerceToText(latinIME)
+            val content = coerceClipItemToText(clipItem) ?: return
             if (TextUtils.isEmpty(content)) return
-            clipboardDao?.addClip(timeStamp, false, content.toString())
+            clipboardDao?.addClip(timeStamp, false, content)
         } else if (maySaveFromUri(clipItem.uri, latinIME)) {
             clipboardDao?.addClipUri(timeStamp, false, clipItem.uri, description, latinIME)
         }
@@ -89,11 +105,11 @@ class ClipboardHistoryManager(
 
     fun getPrimaryClipIfText(): String? {
         if (tempPrimaryClip) return null // avoid updating history
-        val clipData = clipboardManager.primaryClip ?: return null
+        val clipData = safePrimaryClip() ?: return null
         if (clipData.itemCount == 0) return null
         val clipItem = clipData.getItemAt(0) ?: return null
         return if (clipData.description?.hasMimeType("text/*") == true)
-            clipItem.coerceToText(latinIME).toString().takeIf { it.isNotEmpty() }
+            coerceClipItemToText(clipItem)?.takeIf { it.isNotEmpty() }
         else null
     }
 
@@ -102,10 +118,16 @@ class ClipboardHistoryManager(
     // (actually we do change the primary clip, but (try to) revert immediately)
     fun pasteWithoutChangingClips(content: InputContentInfoCompat) {
         Log.d(TAG, "trying fallback pasting with system clipboard")
-        val primaryClip = clipboardManager.primaryClip
+        val primaryClip = safePrimaryClip()
         val tempClip = ClipData(content.description, ClipData.Item(content.contentUri))
         tempPrimaryClip = true
-        clipboardManager.setPrimaryClip(tempClip)
+        try {
+            clipboardManager.setPrimaryClip(tempClip)
+        } catch (e: Exception) {
+            Log.w(TAG, "could not set temporary primary clip", e)
+            tempPrimaryClip = false
+            return
+        }
         latinIME.onEvent(Event.createSoftwareKeypressEvent(KeyCode.CLIPBOARD_PASTE, 0,
             Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false))
         tempPrimaryClip = false
@@ -124,16 +146,20 @@ class ClipboardHistoryManager(
                 // happens wen the clip was a file
                 // try to find it in out clipboard entries
                 val clip = clipboardDao?.getAll()?.firstOrNull { it.timeStamp == ClipboardManagerCompat.getClipTimestamp(primaryClip) }
-                if (clip?.filename != null)
-                    clipboardManager.setPrimaryClip(ClipData(
-                        ClipDescription(clip.text, clip.mimeTypes?.toTypedArray()),
-                        ClipData.Item(clip.getContentUri(latinIME))
-                    ))
-                else if (clip != null)
-                    clipboardManager.setPrimaryClip(ClipData(
-                        ClipDescription("", arrayOf("text/*")),
-                        ClipData.Item(clip.text)
-                    ))
+                try {
+                    if (clip?.filename != null)
+                        clipboardManager.setPrimaryClip(ClipData(
+                            ClipDescription(clip.text, clip.mimeTypes?.toTypedArray()),
+                            ClipData.Item(clip.getContentUri(latinIME))
+                        ))
+                    else if (clip != null)
+                        clipboardManager.setPrimaryClip(ClipData(
+                            ClipDescription("", arrayOf("text/*")),
+                            ClipData.Item(clip.text)
+                        ))
+                } catch (e2: Exception) {
+                    Log.w(TAG, "could not restore clipboard entry", e2)
+                }
             }
         }
     }
@@ -155,6 +181,24 @@ class ClipboardHistoryManager(
             clipboardDao?.deleteClipAt(index)
     }
 
+    /** Deletes an entry by its stable id; returns true when an entry was removed. */
+    fun removeEntryById(id: Long): Boolean = clipboardDao?.deleteClipById(id) == true
+
+    fun getAllHistoryEntries(): List<ClipboardHistoryEntry> = clipboardDao?.getAll() ?: emptyList()
+
+    /** Full-text, filename and mime-type search over the local clipboard history. */
+    @JvmOverloads
+    fun searchHistoryEntries(query: String, limit: Int = 40): List<ClipboardHistoryEntry> {
+        val entries = clipboardDao?.getAll() ?: return emptyList()
+        val needle = query.trim().lowercase(Locale.ROOT)
+        if (needle.isEmpty()) return entries.take(limit)
+        return entries.asSequence().filter { entry ->
+            entry.text?.lowercase(Locale.ROOT)?.contains(needle) == true ||
+                entry.filename?.lowercase(Locale.ROOT)?.contains(needle) == true ||
+                entry.mimeTypes?.any { it.lowercase(Locale.ROOT).contains(needle) } == true
+        }.take(limit).toList()
+    }
+
     fun sortHistoryEntries() {
         clipboardDao?.sort()
     }
@@ -174,7 +218,7 @@ class ClipboardHistoryManager(
     }
 
     private fun isClipSensitive(inputType: Int): Boolean {
-        ClipboardManagerCompat.getClipSensitivity(clipboardManager.primaryClip?.description)?.let { return it }
+        ClipboardManagerCompat.getClipSensitivity(safePrimaryClip()?.description)?.let { return it }
         return InputTypeUtils.isPasswordInputType(inputType)
     }
 
@@ -187,7 +231,7 @@ class ClipboardHistoryManager(
         if (!latinIME.mSettings.current.mSuggestClipboardContent) return null
         if (dontShowCurrentSuggestion) return null
         if (parent == null) return null
-        val clipData = clipboardManager.primaryClip ?: return null
+        val clipData = safePrimaryClip() ?: return null
         if (clipData.itemCount == 0) return null
         val clipItem = clipData.getItemAt(0) ?: return null
         val hasText = clipData.description?.hasMimeType("text/*") == true
@@ -195,7 +239,7 @@ class ClipboardHistoryManager(
         if (!hasText && !hasImage) return null
         val timeStamp = ClipboardManagerCompat.getClipTimestamp(clipData)
         if (System.currentTimeMillis() - timeStamp > RECENT_TIME_MILLIS) return null
-        val content = clipItem.coerceToText(latinIME)
+        val content: String? = if (hasText) coerceClipItemToText(clipItem) else null
 
         // create the view
         val binding = ClipboardSuggestionBinding.inflate(LayoutInflater.from(latinIME), parent, false)
@@ -205,15 +249,16 @@ class ClipboardHistoryManager(
         textView.setCompoundDrawablesRelative(clipIcon, null, null, null)
         val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
         if (hasText) {
-            if (TextUtils.isEmpty(content)) return null
-            if (InputTypeUtils.isNumberInputType(inputType) && !content.isValidNumber()) return null
-            val shortenedContent = content.take(200) // for display only
+            val textContent = content ?: return null
+            if (TextUtils.isEmpty(textContent)) return null
+            if (InputTypeUtils.isNumberInputType(inputType) && !textContent.isValidNumber()) return null
+            val shortenedContent = textContent.take(200) // for display only
             KeyboardTypeface.applyToTextView(textView)
             textView.text = (if (isClipSensitive(inputType)) "*".repeat(shortenedContent.length) else shortenedContent)
         }
         val onClickListener = View.OnClickListener {
             dontShowCurrentSuggestion = true
-            if (hasText) latinIME.onTextInput(content.toString())
+            if (hasText) latinIME.onTextInput(content!!)
             else latinIME.onEvent(Event.createSoftwareKeypressEvent(KeyCode.CLIPBOARD_PASTE, 0,
                 Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false))
             AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, it, HapticEvent.KEY_PRESS)

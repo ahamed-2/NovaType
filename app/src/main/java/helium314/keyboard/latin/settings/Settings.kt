@@ -33,6 +33,24 @@ fun createPrefKeyForBooleanSettings(prefix: String, index: Int, number: Int): St
 fun getTransitionAnimationScale(context: Context) =
     Global.getFloat(context.contentResolver, Global.TRANSITION_ANIMATION_SCALE, 1f)
 
+@SuppressLint("DiscouragedApi")
+fun getAnimatorDurationScale(context: Context) =
+    Global.getFloat(context.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f)
+
+/** True when the user asked for less motion, either via the NovaType pref or the system animator scale. */
+fun isReducedMotion(context: Context): Boolean {
+    val pref = context.prefs().getBoolean(Settings.PREF_NOVA_REDUCED_MOTION, Defaults.PREF_NOVA_REDUCED_MOTION)
+    return pref || getAnimatorDurationScale(context) == 0f
+}
+
+/** Scales a base duration by the NovaType animation speed; 0 means "skip the animation". */
+fun novaAnimationDuration(context: Context, baseMs: Long): Long {
+    if (isReducedMotion(context)) return 0L
+    val speed = context.prefs().getFloat(Settings.PREF_NOVA_ANIMATION_SPEED, Defaults.PREF_NOVA_ANIMATION_SPEED)
+        .coerceIn(0.25f, 2.5f)
+    return (baseMs / speed).toLong().coerceAtLeast(1L)
+}
+
 fun isFloatingKeyboardEnabled(context: Context) =
     context.prefs().getBoolean(Settings.PREF_FLOATING_ENABLED_PREFIX + context.resources.displayMetrics.widthPixels, false)
 

@@ -14,7 +14,11 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.ViewKt;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsCompat.Type;
 
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.keyboard.MainKeyboardView;
@@ -47,6 +51,21 @@ public final class InputView extends FrameLayout {
                 mMainKeyboardView, suggestionStripView);
         mMoreSuggestionsViewCanceler = new MoreSuggestionsViewCanceler(
                 mMainKeyboardView, suggestionStripView);
+        // Single owner for the navigation-bar inset: the keyboard panel itself is padded once,
+        // below the toolbar, suggestion strip, keys and bottom bar, instead of each child applying it.
+        final View mainKeyboardFrame = findViewById(R.id.main_keyboard_frame);
+        ViewCompat.setOnApplyWindowInsetsListener(mainKeyboardFrame, (view, insets) -> {
+            final Insets navBar = insets.getInsets(Type.navigationBars());
+            final boolean isFloating = Settings.getValues().mIsFloatingKeyboard;
+            final int left = isFloating ? 0 : navBar.left;
+            final int right = isFloating ? 0 : navBar.right;
+            final int bottom = isFloating ? 0 : navBar.bottom;
+            if (view.getPaddingLeft() != left || view.getPaddingRight() != right
+                    || view.getPaddingBottom() != bottom) {
+                view.setPadding(left, view.getPaddingTop(), right, bottom);
+            }
+            return insets;
+        });
         ViewKt.doOnNextLayout(this, this::onNextLayout);
     }
 

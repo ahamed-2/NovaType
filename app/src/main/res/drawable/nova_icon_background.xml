@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Circular glass background for a NovaType toolbar icon. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape android:shape="oval">
+            <solid android:color="#3D3CFF6B" />
+            <stroke android:width="1dp" android:color="#B33CFF6B" />
+        </shape>
+    </item>
     <item android:state_pressed="true">
         <shape android:shape="oval">
             <solid android:color="#55FFFFFF" />

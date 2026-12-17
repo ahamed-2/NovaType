@@ -233,7 +233,6 @@ public final class EmojiPalettesView extends LinearLayout
                 R.styleable.EmojiPalettesView, defStyle, R.style.EmojiPalettesView);
         mEmojiCategory = new EmojiCategory(context, layoutSet, emojiPalettesViewAttr);
         emojiPalettesViewAttr.recycle();
-        setFitsSystemWindows(true);
     }
 
     @Override
@@ -319,9 +318,14 @@ public final class EmojiPalettesView extends LinearLayout
                     if (mIosBottomRow != null) mIosBottomRow.setCurrentSection(index);
                     return kotlin.Unit.INSTANCE;
                 },
+                sections -> {
+                    if (mIosBottomRow != null) mIosBottomRow.updateSections(sections);
+                    return kotlin.Unit.INSTANCE;
+                },
                 () -> {
                     getRecentsKeyboard().flushPendingRecentKeys();
-                    mIosPalette.notifySectionChanged(EmojiCategory.Category.RECENTS);
+                    mEmojiCategory.reloadFrequent();
+                    mIosPalette.refreshHistorySections();
                     return kotlin.Unit.INSTANCE;
                 },
                 () -> {
@@ -339,8 +343,11 @@ public final class EmojiPalettesView extends LinearLayout
         for (final Key key : bottomRow.getSortedKeys()) {
             if (key.getCode() == KeyCode.ALPHA && key.getLabel() != null) alphabetLabel = key.getLabel();
         }
+        if (mIosBottomRow != null) {
+            removeView(mIosBottomRow);
+            mIosBottomRow = null;
+        }
         mIosPalette.start();
-        if (mIosBottomRow != null) removeView(mIosBottomRow);
         mIosBottomRow = new IosEmojiBottomRow(getContext(), alphabetLabel, mIosPalette.getSections(),
                 mColors.get(ColorType.KEY_TEXT),
                 () -> {
@@ -399,7 +406,7 @@ public final class EmojiPalettesView extends LinearLayout
             if (mIosKeysByEmoji == null) {
                 mIosKeysByEmoji = new HashMap<>();
                 for (final IosEmojiLayout.Section section : mEmojiCategory.getIosSections()) {
-                    if (section.getCategories().get(0) == EmojiCategory.Category.RECENTS) continue;
+                    if (section.getKind() != IosEmojiLayout.Kind.CATEGORIES) continue;
                     for (final Key key : mEmojiCategory.getIosSectionKeyboard(section).getSortedKeys()) {
                         if (key.getLabel() != null) mIosKeysByEmoji.put(iosEmojiKey(key.getLabel()), key);
                     }
@@ -482,13 +489,22 @@ public final class EmojiPalettesView extends LinearLayout
     public void onRemoveRecentsKey(Key key)
     {
         getRecentsKeyboard().removeRecentsKey(key);
+        if (mIosPalette != null) {
+            mEmojiCategory.reloadFrequent();
+            mIosPalette.refreshHistorySections();
+        }
     }
 
     private void clearRecentKeys() {
         if (RecentEmojis.get().isEmpty()) return;
         RecentEmojis.clear();
         getRecentsKeyboard().removeAllKeys();
-        mPager.getAdapter().notifyItemChanged(mEmojiCategory.getRecentTabId());
+        if (mIosPalette != null) {
+            mEmojiCategory.reloadFrequent();
+            mIosPalette.refreshHistorySections();
+        } else {
+            mPager.getAdapter().notifyItemChanged(mEmojiCategory.getRecentTabId());
+        }
         KeyboardSwitcher.getInstance().showToast(getResources().getString(R.string.recent_emojis_cleared), true);
     }
 
@@ -535,15 +551,21 @@ public final class EmojiPalettesView extends LinearLayout
             // We do not want to log recent keys while being in incognito
             return;
         }
+        if (mIosPalette != null) {
+            if (mIosPalette.isOnRecentsSection()) {
+                getRecentsKeyboard().addPendingKey(key);
+            } else {
+                getRecentsKeyboard().addKeyFirst(key);
+                mEmojiCategory.reloadFrequent();
+                mIosPalette.refreshHistorySections();
+            }
+            return;
+        }
         if (mEmojiCategory.isInRecentTab()) {
             getRecentsKeyboard().addPendingKey(key);
             return;
         }
         getRecentsKeyboard().addKeyFirst(key);
-        if (mIosPalette != null) {
-            mIosPalette.notifySectionChanged(EmojiCategory.Category.RECENTS);
-            return;
-        }
         mPager.getAdapter().notifyItemChanged(mEmojiCategory.getRecentTabId());
     }
 
@@ -585,6 +607,7 @@ public final class EmojiPalettesView extends LinearLayout
     public void stopEmojiPalettes() {
         if (!initialized) return;
         getRecentsKeyboard().flushPendingRecentKeys();
+        if (mIosPalette != null) mEmojiCategory.reloadFrequent();
     }
 
     private DynamicGridKeyboard getRecentsKeyboard() {
@@ -628,8 +651,7 @@ public final class EmojiPalettesView extends LinearLayout
     }
 
     private boolean isAnimationsDisabled() {
-        return android.provider.Settings.Global.getFloat(getContext().getContentResolver(),
-                                                         android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1.0f) == 0.0f;
+        return helium314.keyboard.latin.settings.SettingsKt.isReducedMotion(getContext());
     }
 
     public void clearKeyboardCache() {

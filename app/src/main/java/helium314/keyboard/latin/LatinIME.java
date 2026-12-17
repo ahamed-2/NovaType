@@ -790,6 +790,7 @@ public class LatinIME extends InputMethodService implements
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         mKeyboardSwitcher.stopIosEmojiSearch(false);
+        mKeyboardSwitcher.stopClipboardSearch(false);
         super.onStartInputView(editorInfo, restarting);
 
         setGestureDataGatheringMode(editorInfo, restarting);
@@ -979,6 +980,7 @@ public class LatinIME extends InputMethodService implements
 
     void onFinishInputViewInternal(final boolean finishingInput) {
         mKeyboardSwitcher.stopIosEmojiSearch(false);
+        mKeyboardSwitcher.stopClipboardSearch(false);
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
         cleanupInternalStateForFinishInput();
@@ -1175,10 +1177,26 @@ public class LatinIME extends InputMethodService implements
             mInsetsUpdater.setInsets(outInsets);
             return;
         }
+        final boolean isFloating = mSettings.getCurrent().mIsFloatingKeyboard;
+        final View mainKeyboardFrame = mKeyboardSwitcher.getMainKeyboardFrame();
+        // Once the keyboard panel is laid out, its real geometry is the source of truth for where the
+        // keyboard starts and what it covers. The old height arithmetic ignored the floating toolbar
+        // and disagreed with the actual panel when toolbar/bottom-bar visibility changed.
+        final boolean hasFrameGeometry = !isFloating
+                && mainKeyboardFrame != null
+                && mainKeyboardFrame.getVisibility() == View.VISIBLE
+                && mainKeyboardFrame.isLaidOut()
+                && mainKeyboardFrame.getWidth() > 0
+                && mainKeyboardFrame.getHeight() > 0;
         final int stripHeight = mKeyboardSwitcher.isShowingStripContainer() ? mKeyboardSwitcher.getStripContainer().getHeight() : 0;
-        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight - mKeyboardSwitcher.getIosBottomBarHeight()
-                - mKeyboardSwitcher.getIosEmojiSearchBarHeight();
-        if (Settings.getValues().mIsFloatingKeyboard)
+        int visibleTopY;
+        if (hasFrameGeometry) {
+            visibleTopY = mainKeyboardFrame.getTop();
+        } else {
+            visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight - mKeyboardSwitcher.getIosBottomBarHeight()
+                    - mKeyboardSwitcher.getIosEmojiSearchBarHeight() - mKeyboardSwitcher.getClipboardSearchBarHeight();
+        }
+        if (isFloating)
             visibleTopY = getResources().getDisplayMetrics().heightPixels;
 
         if (hasSuggestionStripView()) {
@@ -1187,11 +1205,11 @@ public class LatinIME extends InputMethodService implements
 
         // Need to set expanded touchable region only if a keyboard view is being shown.
         if (visibleKeyboardView.isShown()) {
-            int touchLeft = 0;
+            int touchLeft = hasFrameGeometry ? mainKeyboardFrame.getLeft() : 0;
             int touchTop = mKeyboardSwitcher.isShowingPopupKeysPanel() ? 0 : visibleTopY;
-            int touchRight = visibleKeyboardView.getWidth();
+            int touchRight = hasFrameGeometry ? mainKeyboardFrame.getRight() : visibleKeyboardView.getWidth();
             int touchBottom = inputHeight + EXTENDED_TOUCHABLE_REGION_HEIGHT; // Extend touchable region below the keyboard.
-            if (mSettings.getCurrent().mIsFloatingKeyboard) {
+            if (isFloating) {
                 var xy = FloatingKeyboardUtils.readPosition(this, Integer.MAX_VALUE, Integer.MAX_VALUE);
                 touchLeft = xy.component1();
                 touchTop = xy.component2();
@@ -1406,6 +1424,12 @@ public class LatinIME extends InputMethodService implements
                 mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
             return;
         }
+        // clipboard search: typing goes into the clipboard query, not the app
+        if (mKeyboardSwitcher.handleClipboardSearchInput(event.getCodePoint(), event.getKeyCode(), null)) {
+            if (mKeyboardSwitcher.isClipboardSearchActive())
+                mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+            return;
+        }
         InputTransaction completeInputTransaction =
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event, mKeyboardSwitcher.getKeyboardCapsMode(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
@@ -1420,6 +1444,10 @@ public class LatinIME extends InputMethodService implements
             mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
             return;
         }
+        if (mKeyboardSwitcher.handleClipboardSearchInput(Constants.NOT_A_CODE, 0, rawText)) {
+            mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+            return;
+        }
         InputTransaction completeInputTransaction = mInputLogic.onTextInput(mSettings.getCurrent(),
             event, mKeyboardSwitcher.getKeyboardCapsMode(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
@@ -1428,18 +1456,19 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void onStartBatchInput() {
-        if (mKeyboardSwitcher.isIosEmojiSearchActive()) return; // a swiped word would go to the app
+        if (mKeyboardSwitcher.isIosEmojiSearchActive() || mKeyboardSwitcher.isClipboardSearchActive())
+            return; // a swiped word would go to the app
         mInputLogic.onStartBatchInput(mSettings.getCurrent(), mKeyboardSwitcher, mHandler);
         mGestureConsumer.onGestureStarted(mRichImm.getCurrentSubtypeLocale(), mKeyboardSwitcher.getKeyboard());
     }
 
     public void onUpdateBatchInput(final InputPointers batchPointers) {
-        if (mKeyboardSwitcher.isIosEmojiSearchActive()) return;
+        if (mKeyboardSwitcher.isIosEmojiSearchActive() || mKeyboardSwitcher.isClipboardSearchActive()) return;
         mInputLogic.onUpdateBatchInput(batchPointers);
     }
 
     public void onEndBatchInput(final InputPointers batchPointers) {
-        if (mKeyboardSwitcher.isIosEmojiSearchActive()) return;
+        if (mKeyboardSwitcher.isIosEmojiSearchActive() || mKeyboardSwitcher.isClipboardSearchActive()) return;
         mInputLogic.onEndBatchInput(batchPointers);
         mGestureConsumer.onGestureCompleted(batchPointers);
     }

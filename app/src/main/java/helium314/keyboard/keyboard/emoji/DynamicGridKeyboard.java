@@ -308,17 +308,35 @@ final class DynamicGridKeyboard extends Keyboard {
         return new Key(getTemplateKey(Constants.RECENTS_TEMPLATE_KEY_CODE_0), null, null, Key.BACKGROUND_TYPE_EMPTY, 0, outputText);
     }
 
-    public void loadRecentKeys(Collection<DynamicGridKeyboard> keyboards) {
-        List<String> emojis = RecentEmojis.get();
-        for (String emoji : emojis) {
-            Key key;
-            if (StringUtils.codePointCount(emoji) == 1) {
-                int code = Character.codePointAt(emoji, 0);
-                key = getKeyByCode(keyboards, code);
-            } else {
-                key = getKeyByOutputText(keyboards, emoji);
+    private Key resolveEmojiKey(Collection<DynamicGridKeyboard> keyboards,
+            @Nullable Collection<Key> sourceKeys, String emoji) {
+        if (StringUtils.codePointCount(emoji) == 1) {
+            int code = Character.codePointAt(emoji, 0);
+            if (sourceKeys != null) {
+                for (final Key key : sourceKeys) {
+                    if (key.getCode() == code) return key;
+                }
             }
-            addKeyLast(key);
+            return getKeyByCode(keyboards, code);
+        }
+        if (sourceKeys != null) {
+            for (final Key key : sourceKeys) {
+                if (emoji.equals(key.getOutputText())) return key;
+            }
+        }
+        return getKeyByOutputText(keyboards, emoji);
+    }
+
+    public void loadRecentKeys(Collection<DynamicGridKeyboard> keyboards) {
+        for (String emoji : RecentEmojis.get()) {
+            addKeyLast(resolveEmojiKey(keyboards, null, emoji));
+        }
+    }
+
+    /** iOS: fills this keyboard from the local emoji frequency list (most used first). */
+    public void loadFrequentKeys(Collection<DynamicGridKeyboard> keyboards, @Nullable Collection<Key> sourceKeys) {
+        for (String emoji : RecentEmojis.getFrequent(60)) {
+            addKeyLast(resolveEmojiKey(keyboards, sourceKeys, emoji));
         }
     }
 

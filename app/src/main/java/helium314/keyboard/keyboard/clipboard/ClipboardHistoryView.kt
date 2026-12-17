@@ -5,11 +5,14 @@ package helium314.keyboard.keyboard.clipboard
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.PorterDuff
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -24,6 +27,7 @@ import helium314.keyboard.keyboard.PointerTracker
 import helium314.keyboard.keyboard.internal.KeyDrawParams
 import helium314.keyboard.keyboard.internal.KeyVisualAttributes
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.ClipboardHistoryEntry
 import helium314.keyboard.latin.ClipboardHistoryManager
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
@@ -51,6 +55,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private val clipboardLayoutParams = ClipboardLayoutParams(context)
     private val pinIconId: Int
     private val keyBackgroundId: Int
+    private var searchRowHeight = 0
 
     private lateinit var clipboardRecyclerView: ClipboardHistoryRecyclerView
     private lateinit var placeholderView: TextView
@@ -71,7 +76,6 @@ class ClipboardHistoryView @JvmOverloads constructor(
         keyboardViewAttr.recycle()
         getEnabledClipboardToolbarKeys(context.prefs())
             .forEach { toolbarKeys.add(createToolbarKey(context, it)) }
-        fitsSystemWindows = true
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -87,6 +91,28 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private fun initialize() { // needs to be delayed for access to ClipboardStrip, which is not a child of this view
         if (this::clipboardAdapter.isInitialized) return
         val colors = Settings.getValues().mColors
+        val searchRow = findViewById<LinearLayout>(R.id.clipboard_search_row)
+        val searchRowParams = searchRow.layoutParams as? LinearLayout.LayoutParams
+        val searchRowBodyHeight = searchRowParams?.height ?: searchRow.layoutParams.height
+        // Reserve the complete vertical footprint (row + its top/bottom margins) so the list and
+        // bottom row keep fitting inside the measured panel height.
+        searchRowHeight = searchRowBodyHeight +
+            (searchRowParams?.topMargin ?: 0) + (searchRowParams?.bottomMargin ?: 0)
+        val searchTextColor = colors.get(ColorType.KEY_TEXT)
+        val density = resources.displayMetrics.density
+        searchRow.background = GradientDrawable().apply {
+            cornerRadius = searchRowBodyHeight / 2f
+            setColor(withAlpha(searchTextColor, 0x14))
+            setStroke((1f * density).toInt().coerceAtLeast(1), withAlpha(searchTextColor, 0x2E))
+        }
+        val searchHintColor = withAlpha(searchTextColor, 0x99)
+        searchRow.findViewById<ImageView>(R.id.clipboard_search_icon)
+            .setColorFilter(searchHintColor, PorterDuff.Mode.SRC_IN)
+        searchRow.findViewById<TextView>(R.id.clipboard_search_hint).setTextColor(searchHintColor)
+        searchRow.setOnClickListener {
+            if (this::clipboardHistoryManager.isInitialized)
+                KeyboardSwitcher.getInstance().startClipboardSearch()
+        }
         clipboardAdapter = ClipboardAdapter(clipboardLayoutParams, this).apply {
             itemBackgroundId = keyBackgroundId
             pinnedIconResId = pinIconId
@@ -97,7 +123,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
             layoutManager = StaggeredGridLayoutManager(colCount, StaggeredGridLayoutManager.VERTICAL)
             @Suppress("deprecation") // "no cache" should be fine according to warning in https://developer.android.com/reference/android/view/ViewGroup#setPersistentDrawingCache(int)
             persistentDrawingCache = PERSISTENT_NO_CACHE
-            clipboardLayoutParams.setListProperties(this)
+            clipboardLayoutParams.setListProperties(this, searchRowHeight)
             placeholderView = this@ClipboardHistoryView.placeholderView
         }
         val clipboardStrip = KeyboardSwitcher.getInstance().clipboardStrip
@@ -151,6 +177,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
         historyManager.prepareClipboardHistory()
         historyManager.setHistoryChangeListener(this)
         clipboardAdapter.clipboardHistoryManager = historyManager
+        clipboardAdapter.expandedIds.clear()
 
         val params = KeyDrawParams()
         params.updateParams(clipboardLayoutParams.bottomRowKeyboardHeight, keyVisualAttr)
@@ -169,7 +196,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
             val keyboardWidth = ResourceUtils.getKeyboardWidth(context, settings.current)
             layoutParams.width = keyboardWidth
             // new ClipboardLayoutParams means ClipboardAdapter has wrong gaps, but that's ok (only relevant when resizing floating keyboard)
-            ClipboardLayoutParams(context).setListProperties(this)
+            ClipboardLayoutParams(context).setListProperties(this, searchRowHeight)
 
             // set side padding
             val keyboardAttr = context.obtainStyledAttributes(
@@ -194,6 +221,35 @@ class ClipboardHistoryView @JvmOverloads constructor(
         clipboardHistoryManager.setHistoryChangeListener(null)
         clipboardAdapter.clipboardHistoryManager = null
     }
+
+    /** Search bar shown above the letters while typing a clipboard query. */
+    fun createClipboardSearchBar(onClose: Runnable): ClipboardSearchBar {
+        initialize()
+        val colors = Settings.getValues().mColors
+        val density = resources.displayMetrics.density
+        return ClipboardSearchBar(
+            context,
+            colors.get(ColorType.KEY_TEXT),
+            colors.get(ColorType.KEY_BACKGROUND),
+            colors.get(ColorType.ACTION_KEY_BACKGROUND),
+            (44 * density).toInt(),
+            onClose = { onClose.run() },
+            onPick = { entry -> pasteClipEntry(entry) },
+        )
+    }
+
+    private fun pasteClipEntry(entry: ClipboardHistoryEntry) {
+        if (!this::keyboardActionListener.isInitialized) return
+        KeyboardSwitcher.getInstance().stopClipboardSearch(false)
+        keyboardActionListener.onPressKey(KeyCode.NOT_SPECIFIED, 0, 1, HapticEvent.KEY_PRESS)
+        if (entry.filename != null) keyboardActionListener.onContent(entry.getContentInfo(context))
+        else keyboardActionListener.onTextInput(entry.text)
+        keyboardActionListener.onReleaseKey(KeyCode.NOT_SPECIFIED, false)
+        if (Settings.getValues().mAlphaAfterClipHistoryEntry)
+            keyboardActionListener.onCodeInput(KeyCode.ALPHA, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+    }
+
+    private fun withAlpha(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
 
     override fun onClick(view: View) {
         if (view.tag is ToolbarKey) {
