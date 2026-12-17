@@ -64,7 +64,7 @@ class NovaToolbarView @JvmOverloads constructor(
     private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.1f * density
-        color = 0x88FFFFFF
+        color = 0x88FFFFFF.toInt()
         strokeCap = Paint.Cap.ROUND
     }
     private val rect = RectF()
