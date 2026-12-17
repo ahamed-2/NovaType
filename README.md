@@ -4,9 +4,6 @@
 
 NovaType is an offline Android keyboard with an iOS 26-inspired Liquid Glass interface. It has English and Bangla typing, bundled wallpapers, gallery wallpapers, and detailed glass controls.
 
-Built on [HeliBoard](https://github.com/Helium314/HeliBoard), so it stays fully offline: no internet permission, no analytics, and nothing you type leaves the phone.
-
-## Highlights
 
 - **Liquid Glass look**: translucent rounded keys, a floating glass toolbar, neon-green action keys, soft reflections and press animations.
 - **Floating toolbar**: NovaType mark, English/Bangla language pills, clipboard, emoji, `Aa` and settings, above an optional number row.
@@ -54,7 +51,7 @@ The older `GLASSKEY_*` property names are still accepted. Without them a release
 - English (US) QWERTY is selected on first launch.
 - Bangla (Unijoy) and Bangla (Avro, beta) are enabled alongside it.
 - Khipro and the other HeliBoard layouts remain available under **Languages**.
-- Avro support covers common phonetic sequences, conjuncts, vowel signs, Bengali digits and punctuation. It is an independent beta implementation and is **not** a complete Avro-compatible engine; see [docs/NOVATYPE_CHANGELOG.md](docs/NOVATYPE_CHANGELOG.md).
+- Avro support covers common phonetic sequences, conjuncts, vowel signs, Bengali digits and punctuation. It is an independent beta implementation and is **not** a complete Avro-compatible engine; see 
 - Long-press gives symbols, accented letters and additional Bengali characters.
 
 ## Privacy
@@ -78,19 +75,10 @@ The in-app **Privacy** page summarises this. You can clear learned data and clip
 - The debug APK is a development build, not a signed store release.
 - Glass effects vary by Android version and device GPU.
 
-## Credits
-
-- [HeliBoard](https://github.com/Helium314/HeliBoard) and the AOSP / OpenBoard keyboards it is based on
-- [Backdrop / AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) for the liquid glass settings components
-- [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass)
-- Emoji names from [Unicode CLDR](https://github.com/unicode-org/cldr-json)
-- Fonts: [Inter](https://github.com/rsms/inter), Golos Text, Onest, Noto Sans (SIL OFL 1.1)
-- NovaType icon, toolbar mark and the six bundled wallpapers are original artwork created for this project (GPL-3.0-only)
-
+## 
 The full list with licenses is in the app under **Settings → About NovaType** and in [docs/third-party.md](docs/third-party.md).
 
-NovaType is developed by **Ahamed Rahim** with AI assistance. Please report NovaType issues here, not to HeliBoard.
-
+NovaType is developed by **Ahamed Rahim** with AI assistance. Please report NovaType issues here, not to HeliB
 ## License
 
 GPL-3.0-only, same as HeliBoard. See [LICENSE](LICENSE).
